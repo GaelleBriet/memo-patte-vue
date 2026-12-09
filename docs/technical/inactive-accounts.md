@@ -123,7 +123,8 @@ des précédentes.
    schéma `net` n'existe pas (« schema "net" does not exist ») : ni le contrôle de l'étape 4 ni la
    passe planifiée ne peuvent appeler la fonction. Les deux ne s'activent que le jour où la purge est
    posée : une fois activées, `anon` et `authenticated` peuvent utiliser `net` sans qu'on puisse le
-   leur retirer, et l'en-tête du cron reste lisible dans `net.http_request_queue` le temps de l'envoi.
+   leur retirer, et l'en-tête du cron reste lisible par tout rôle dans `net.http_request_queue` le temps de
+   l'envoi.
    Le test pgTAP `no_exposed_function_calls_net.test.sql` fait échouer la CI si une fonction de
    `public` ou `graphql_public` appelle `net`.
 2. **Secret, à deux endroits, même valeur** (au moins 32 caractères, `openssl rand -hex 32`, rangée
