@@ -271,6 +271,8 @@ describe('plan du site', () => {
           '/en/',
           '/confidentialite/',
           '/en/privacy/',
+          '/conditions/',
+          '/en/terms/',
           '/suppression-compte/',
           '/en/delete-account/',
           '/aide/',

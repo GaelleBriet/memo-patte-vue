@@ -48,6 +48,7 @@ const withoutLanguageTarget = (html: string) =>
 const translations = [
   { name: 'accueil', fr: '/', en: '/en/' },
   { name: 'politique de confidentialité', fr: '/confidentialite/', en: '/en/privacy/' },
+  { name: 'conditions d’utilisation', fr: '/conditions/', en: '/en/terms/' },
   { name: 'suppression de compte', fr: '/suppression-compte/', en: '/en/delete-account/' },
   { name: 'aide', fr: '/aide/', en: '/en/help/' },
   { name: 'mentions légales', ...SITE_LEGAL_NOTICES },
@@ -80,6 +81,7 @@ function withoutReducedMotionBlocks(css: string): string {
 }
 
 const policies = { fr: '/confidentialite/', en: '/en/privacy/' }
+const terms = { fr: '/conditions/', en: '/en/terms/' }
 const deletions = { fr: '/suppression-compte/', en: '/en/delete-account/' }
 const homes = { fr: '/', en: '/en/' }
 const deletionSubjects = {
@@ -175,6 +177,7 @@ describe('site public memopatte.app', () => {
       for (const url of [
         new URL(helpPageUrl(lang)).pathname,
         policies[lang],
+        terms[lang],
         deletions[lang],
         SITE_LEGAL_NOTICES[lang],
         CONTACT,
