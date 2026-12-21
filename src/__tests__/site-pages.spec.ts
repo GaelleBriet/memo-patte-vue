@@ -362,3 +362,43 @@ describe('site public memopatte.app', () => {
     })
   })
 })
+
+const PLAY_LISTING = 'https://play.google.com/store/apps/details?id=com.gaellebriet.memopatte'
+const PLAY_COUNTRIES = {
+  fr: 'en France, en Belgique et en Suisse',
+  en: 'France, Belgium and Switzerland',
+}
+const withoutHeader = (html: string) => html.replace(/<header\b[\s\S]*?<\/header>/, '')
+const playLinks = (html: string) =>
+  [...html.matchAll(/href="([^"]*play\.google\.com\/store\/apps\/details[^"]*)"/g)].map((match) =>
+    decode(match[1]!),
+  )
+const callBlocks = (html: string) => [...html.matchAll(/<div class="play-cta">[\s\S]*?<\/div>/g)]
+
+describe.each(pages)('lancement sur Google Play : %s', (page) => {
+  const html = read(page)
+  const language = languageOf(page)
+
+  it('n’annonce plus une sortie à venir', () => {
+    for (const text of readableTexts(html)) {
+      expect(text).not.toMatch(/bientôt|coming soon|arrive après la sortie|ajoutera|will add/i)
+    }
+  })
+
+  it('renvoie vers la fiche, avec hl=en seulement sous /en/', () => {
+    const expected = language === 'en' ? `${PLAY_LISTING}&hl=en` : PLAY_LISTING
+    for (const link of playLinks(html)) expect(link).toBe(expected)
+  })
+
+  it('cite les trois pays dans chaque bloc d’appel qui porte le bouton', () => {
+    const outsideHeader = playLinks(withoutHeader(html)).length
+    const blocks = callBlocks(html)
+    expect(blocks).toHaveLength(outsideHeader)
+    for (const [block] of blocks) {
+      expect(playLinks(block)).toHaveLength(1)
+      expect(decode(block.replace(/<[^>]*>/g, '')).replace(/\s+/g, ' ')).toContain(
+        PLAY_COUNTRIES[language],
+      )
+    }
+  })
+})
