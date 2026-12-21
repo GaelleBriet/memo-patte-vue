@@ -1,17 +1,18 @@
 // @vitest-environment node
 // Contre une pile Supabase locale jetable (`supabase start`), jamais le vrai projet :
-// SUPABASE_LOCAL_URL=http://127.0.0.1:54321 SUPABASE_LOCAL_ANON_KEY=… SUPABASE_LOCAL_SERVICE_ROLE_KEY=… pnpm exec vitest run src/core/supabase
+// SUPABASE_LOCAL_URL=http://127.0.0.1:54321 SUPABASE_LOCAL_ANON_KEY=… SUPABASE_LOCAL_SECRET_KEY=… pnpm exec vitest run src/core/supabase
 import { randomUUID } from 'node:crypto'
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { disposableAccounts } from '../../../../scripts/supabase-local/disposable-accounts'
 import { PhotoUploadRefusal } from '@/core/sync/service/photo-upload-port'
 import { createAnimalPhotoUpload } from '../animal-photo-upload'
 
 const url = process.env.SUPABASE_LOCAL_URL
 const anonKey = process.env.SUPABASE_LOCAL_ANON_KEY ?? ''
-const serviceKey = process.env.SUPABASE_LOCAL_SERVICE_ROLE_KEY ?? ''
+const secretKey = process.env.SUPABASE_LOCAL_SECRET_KEY ?? ''
 
 const options = { auth: { persistSession: false, autoRefreshToken: false } }
 const MAX_PHOTO_BYTES = 2 * 1024 * 1024
@@ -26,13 +27,14 @@ const photoName = () => `${randomUUID()}.jpg`
 
 describe.skipIf(url === undefined)('envoi des photos sur une pile Supabase locale', () => {
   let admin: SupabaseClient
+  const accounts = disposableAccounts(url)
 
   async function signedIn(plus: boolean): Promise<{ userId: string; client: SupabaseClient }> {
     const email = `${randomUUID()}@exemple.test`
     const password = 'mot-de-passe-de-test'
     const created = await admin.auth.admin.createUser({ email, password, email_confirm: true })
     if (created.error) throw created.error
-    const userId = created.data.user.id
+    const userId = accounts.created(created.data.user.id)
     if (plus) {
       const { error } = await admin
         .from('plus_entitlements')
@@ -52,8 +54,10 @@ describe.skipIf(url === undefined)('envoi des photos sur une pile Supabase local
   }
 
   beforeAll(() => {
-    admin = createClient(url!, serviceKey, options)
+    admin = createClient(url!, secretKey, options)
   })
+
+  afterAll(() => accounts.removeAll(admin))
 
   it('envoie une photo avec Plus actif, et un renvoi remplace l’objet sans erreur', async () => {
     const { userId, client } = await signedIn(true)

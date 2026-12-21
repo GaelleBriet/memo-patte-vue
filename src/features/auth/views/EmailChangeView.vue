@@ -7,6 +7,7 @@ import { useCodeStepBack } from '../composables/use-code-step-back'
 import { useAccountIdentity } from '../composables/use-account-identity'
 import { CODE_LENGTH } from '../logic/email-code'
 import { useEmailChange } from '../composables/use-email-change'
+import { useEmailChangeHelpVisit } from '../composables/use-email-change-help-visit'
 import FormField from '@/shared/form/FormField.vue'
 import PasswordField from '@/shared/form/PasswordField.vue'
 import PushedScreen from '@/shared/components/PushedScreen.vue'
@@ -22,6 +23,7 @@ const { t } = useI18n()
 const router = useRouter()
 const { identity } = useAccountIdentity()
 const change = useEmailChange({ accountEmail: () => identity.value?.email ?? null })
+const { openHelp } = useEmailChangeHelpVisit(change.holdForHelp)
 
 const { emailCode, values, fieldError, failureKey } = change
 
@@ -48,10 +50,6 @@ function openPasswordReset(): void {
 
 async function resendCode(): Promise<void> {
   if ((await change.resend()) === 'sent') showToast(t('settings.account.email.resent'))
-}
-
-function openHelp(): void {
-  void router.push({ name: 'settings-help' })
 }
 
 async function confirm(): Promise<void> {

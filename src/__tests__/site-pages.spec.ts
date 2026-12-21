@@ -48,6 +48,7 @@ const withoutLanguageTarget = (html: string) =>
 const translations = [
   { name: 'accueil', fr: '/', en: '/en/' },
   { name: 'politique de confidentialité', fr: '/confidentialite/', en: '/en/privacy/' },
+  { name: 'conditions d’utilisation', fr: '/conditions/', en: '/en/terms/' },
   { name: 'suppression de compte', fr: '/suppression-compte/', en: '/en/delete-account/' },
   { name: 'aide', fr: '/aide/', en: '/en/help/' },
   { name: 'mentions légales', ...SITE_LEGAL_NOTICES },
@@ -80,6 +81,7 @@ function withoutReducedMotionBlocks(css: string): string {
 }
 
 const policies = { fr: '/confidentialite/', en: '/en/privacy/' }
+const terms = { fr: '/conditions/', en: '/en/terms/' }
 const deletions = { fr: '/suppression-compte/', en: '/en/delete-account/' }
 const homes = { fr: '/', en: '/en/' }
 const deletionSubjects = {
@@ -175,6 +177,7 @@ describe('site public memopatte.app', () => {
       for (const url of [
         new URL(helpPageUrl(lang)).pathname,
         policies[lang],
+        terms[lang],
         deletions[lang],
         SITE_LEGAL_NOTICES[lang],
         CONTACT,
@@ -357,5 +360,45 @@ describe('site public memopatte.app', () => {
     it('ne met pas d’espace avant : ; ! ?', () => {
       for (const text of texts) expect(text).not.toMatch(/\s[:;!?]/)
     })
+  })
+})
+
+const PLAY_LISTING = 'https://play.google.com/store/apps/details?id=com.gaellebriet.memopatte'
+const PLAY_COUNTRIES = {
+  fr: 'en France, en Belgique et en Suisse',
+  en: 'France, Belgium and Switzerland',
+}
+const withoutHeader = (html: string) => html.replace(/<header\b[\s\S]*?<\/header>/, '')
+const playLinks = (html: string) =>
+  [...html.matchAll(/href="([^"]*play\.google\.com\/store\/apps\/details[^"]*)"/g)].map((match) =>
+    decode(match[1]!),
+  )
+const callBlocks = (html: string) => [...html.matchAll(/<div class="play-cta">[\s\S]*?<\/div>/g)]
+
+describe.each(pages)('lancement sur Google Play : %s', (page) => {
+  const html = read(page)
+  const language = languageOf(page)
+
+  it('n’annonce plus une sortie à venir', () => {
+    for (const text of readableTexts(html)) {
+      expect(text).not.toMatch(/bientôt|coming soon|arrive après la sortie|ajoutera|will add/i)
+    }
+  })
+
+  it('renvoie vers la fiche, avec hl=en seulement sous /en/', () => {
+    const expected = language === 'en' ? `${PLAY_LISTING}&hl=en` : PLAY_LISTING
+    for (const link of playLinks(html)) expect(link).toBe(expected)
+  })
+
+  it('cite les trois pays dans chaque bloc d’appel qui porte le bouton', () => {
+    const outsideHeader = playLinks(withoutHeader(html)).length
+    const blocks = callBlocks(html)
+    expect(blocks).toHaveLength(outsideHeader)
+    for (const [block] of blocks) {
+      expect(playLinks(block)).toHaveLength(1)
+      expect(decode(block.replace(/<[^>]*>/g, '')).replace(/\s+/g, ' ')).toContain(
+        PLAY_COUNTRIES[language],
+      )
+    }
   })
 })

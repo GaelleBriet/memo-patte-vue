@@ -5,9 +5,11 @@ import { useRouter } from 'vue-router'
 
 import type { PaidPlan, PlusOffer } from '../service/billing.service'
 import { plusCheckout } from '../service/checkout.service'
+import { usePlusMemberText } from '../composables/use-plus-status-text'
 import { usePurchaseRestore } from '../composables/use-purchase-restore'
-import type { PlusStatus } from '../logic/plus-status'
+import { managedInGooglePlay, type PlusStatus } from '../logic/plus-status'
 import { authAvailable } from '@/shared/utils/auth-available'
+import { errorSummary } from '@/shared/utils/error-summary'
 import { signInRoute } from '@/shared/utils/sign-in-route'
 import { MANAGE_SUBSCRIPTIONS_URL } from '@/shared/utils/google-play'
 import {
@@ -36,6 +38,7 @@ const resumed = plusCheckout.resume()
 const { t } = useI18n()
 const router = useRouter()
 const purchase = usePurchaseStore()
+const memberStatus = usePlusMemberText()
 const { isRestoring, restore, resumeRestore } = usePurchaseRestore('plus', afterRestore)
 
 const phase = ref<Phase>('offers')
@@ -56,6 +59,7 @@ const isConnecting = computed(
   () => bar.value.kind === 'connecting' || (bar.value.kind === 'unavailable' && bar.value.retrying),
 )
 const isMember = computed(() => purchase.status.plan !== 'none')
+const isManaged = computed(() => managedInGooglePlay(purchase.status))
 const isPurchasing = computed(() => phase.value === 'purchasing')
 const isBusy = computed(() => isPurchasing.value || isRestoring.value)
 const canSignIn = computed(() => authAvailable())
@@ -100,7 +104,8 @@ async function buy(plan: PaidPlan): Promise<void> {
   let next: CheckoutNext
   try {
     next = nextAfterCheckout(await plusCheckout.checkout(plan))
-  } catch {
+  } catch (cause) {
+    console.warn('Achat impossible :', errorSummary(cause))
     phase.value = 'failed'
     return
   }
@@ -140,7 +145,6 @@ onMounted(() => {
         <v-icon :icon="phase === 'success' ? 'ms:check_circle' : 'ms:info'" size="40" />
       </span>
       <h2 class="plus-outcome__title">{{ t(`plus.${phase}.title`) }}</h2>
-      <!-- #83 : rétablir « Envoi de ton carnet vers le cloud… » puis « Carnet sauvegardé. Tu es tranquille. » -->
       <p class="plus-outcome__body">{{ t(`plus.${phase}.body`) }}</p>
 
       <v-btn
@@ -167,9 +171,10 @@ onMounted(() => {
         <v-icon icon="ms:workspace_premium" size="40" />
       </span>
       <h2 class="plus-member__title">{{ t('plus.member.title') }}</h2>
-      <p class="plus-member__status">{{ t(`plus.member.${purchase.status.plan}`) }}</p>
+      <p class="plus-member__status">{{ memberStatus }}</p>
 
       <a
+        v-if="isManaged"
         class="plus-member__manage"
         :href="MANAGE_SUBSCRIPTIONS_URL"
         target="_blank"

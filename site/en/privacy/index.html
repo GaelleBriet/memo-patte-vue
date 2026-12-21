@@ -42,15 +42,17 @@
         <a class="language" href="/confidentialite/" hreflang="fr" lang="fr"
           ><span class="symbol symbol-translate" aria-hidden="true"></span>Français</a
         >
-        <span class="chip"
-          ><span class="symbol symbol-schedule" aria-hidden="true"></span>Coming soon to Google
-          Play</span
+        <a
+          class="chip"
+          href="https://play.google.com/store/apps/details?id=com.gaellebriet.memopatte&amp;hl=en"
+          ><span class="symbol symbol-arrow-forward" aria-hidden="true"></span>Get it on Google
+          Play</a
         >
       </div>
     </header>
     <main class="document">
       <h1>MémoPatte privacy policy</h1>
-      <p class="updated">Last updated: <time datetime="2026-10-23">October 23, 2026</time></p>
+      <p class="updated">Last updated: <time datetime="2026-12-21">December 21, 2026</time></p>
 
       <h2>1. Who’s responsible for your data?</h2>
       <p>
@@ -123,7 +125,8 @@
           <tr>
             <th scope="row">MémoPatte Plus account</th>
             <td data-label="Data">
-              Email address, password (we never store it in plain text), technical account ID
+              Email address, password (we never store it in plain text), technical account ID. If
+              you sign in with Google: your name and profile photo
             </td>
             <td data-label="Why">
               Creating and securing your account, which your Plus purchase is tied to
@@ -193,6 +196,10 @@
         to create an account, which MémoPatte Plus and its cloud backup need: without them, you keep
         the full app, for free. We need the purchase data to sell you Plus. Usage statistics are
         optional: declining them doesn’t change how the app works.
+      </p>
+      <p>
+        If you sign in with Google, Google sends us your name and profile photo. We keep them with
+        your account and they are deleted with it.
       </p>
       <p>
         The health information you enter in MémoPatte is about your pets: we don’t process any human
@@ -301,16 +308,23 @@
       <ul>
         <li>
           Data on your phone: it’s under your control. Uninstalling the app or clearing its data
-          erases it, but not the exports you saved to Documents › MémoPatte, nor the copy in the
-          Android backup tied to your Google account.
+          erases it, but not the exports you saved (Files app, in Documents › MémoPatte), nor the
+          copy in the Android backup tied to your Google account.
         </li>
         <li>
           Plus account, backup and photos: as long as you have Plus access. After 12 months without
           Plus access, we delete your account, including your email address, your backup and your
           photos. We email you a month before. If you delete your account, we erase your account,
-          your backup and your photos right away. Your usage statistics and your purchase record at
-          RevenueCat are erased shortly after by those providers, on their own processing schedule.
-          Technical logs are deleted on Supabase’s own schedule.
+          your backup and your photos right away. Our technical safety copies, encrypted and used
+          only in case of an incident, are renewed within 7 days: your data disappears from them
+          within that time at the latest. If a copy ever had to be restored, your deletion would be
+          replayed. Your usage statistics and your purchase record at RevenueCat are erased shortly
+          after by those providers, on their own processing schedule. Technical logs are deleted on
+          Supabase’s own schedule.
+        </li>
+        <li>
+          Account whose email address was never confirmed (sign-up code never entered): deleted
+          after 7 days, with no email.
         </li>
         <li>Purchase token: the length of your Plus access, plus 60 days.</li>
         <li>Usage statistics: 12 months.</li>
@@ -429,6 +443,7 @@
         <nav aria-label="Footer">
           <a href="/en/help/">Help</a>
           <a href="/en/privacy/">Privacy</a>
+          <a href="/en/terms/">Terms of Use</a>
           <a href="/en/delete-account/">Delete my account</a>
           <a href="/en/legal-notice/">Legal notice</a>
           <a href="mailto:contact@memopatte.app">Contact</a>

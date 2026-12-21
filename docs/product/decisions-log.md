@@ -887,7 +887,7 @@ plafond d'alarmes d'Android (~500) au-delà duquel le plugin fait planter l'app.
 traitement non noté (il se tairait après la première prise oubliée) ; rien
 après l'échéance (un oubli passe inaperçu).
 
-2026-09-15 — **MémoPatte Plus en trois offres au même contenu : abonnement
+2026-09-15 — _(prix remplacés le 2026-10-26)_ **MémoPatte Plus en trois offres au même contenu : abonnement
 mensuel 1,49 €/mois, abonnement annuel 9,99 €/an, achat non consommable « à vie »
 29,99 €.** Remplace « 7,99 €/an ou 24,99 € à vie » du 2026-09-07. Les abonnements
 Google Play sont annulables à tout moment, l'accès restant ouvert jusqu'à la fin
@@ -1809,8 +1809,8 @@ publie que ce dossier. — Raison : la politique de confidentialité vit à côt
 change dans la même PR. — Alternative écartée : des pages dans le site Nuxt de Gaelle, qui demandaient
 du code propre à Cloudflare pour servir le sous-domaine.
 
-3) **Mentions légales sur `gaelle-briet.fr`** (adresse de domiciliation, SIRET, contact, hébergeur) ; les
-pages MémoPatte y renvoient, et ni l'adresse ni le SIRET n'entrent dans ce dépôt.
+3) **Mentions légales sur `gaelle-briet.fr`** (identité de l'éditeur, contact, hébergeur) ; les
+pages MémoPatte y renvoient, et aucune coordonnée personnelle n'entre dans ce dépôt.
 
 4) **Page d'attente d'abord** (« Bientôt sur Google Play ») pour brancher Cloudflare et le DNS tout de
 suite ; la politique et la page de suppression de compte la rejoignent quand l'e-mail de contact est
@@ -2976,6 +2976,278 @@ lectures de règles : aucune règle nouvelle, #867 appliqué en entier).
   journée de départ reste au calendrier ; le décalage d'un report gagnant parti après la première
   échéance (lu comme avant en attendant).
 
+## 2026-10-27 — Revue complète : durcissement du workflow des migrations, abonné échu, statut hors ligne
+
+Décisions de Gaelle après la revue de code et de sécurité du jour (aucune faille Critical ; détail des constats dans son coffre).
+
+- **Workflow des migrations (S1, S2, validé)** : version du CLI figée sur celle de la CI, actions épinglées par SHA (tenues à jour par Dependabot), droits minimaux, `concurrency`, environnement `production` avec approbation manuelle, mot de passe encodé masqué. Raison : ce workflow est le seul à détenir le mot de passe `postgres` de la base de production. Alternative écartée : appliquer les migrations depuis le poste de Gaelle (plus sûr, mais dépend de sa présence et perd la trace CI).
+- **Filtre de chemins (validé)** : le workflow ne se lance que si `supabase/migrations/**` ou lui-même change, plus un lancement manuel depuis `main` seulement. Raison : sans filtre, chaque merge sur `main` (release-please en fait un par jour) attendrait une approbation. Alternative écartée : pas de filtre.
+- **Aucun agent n'approuve un déploiement de production** (règle, `.claude/rules/collaboration.md`) : les agents travaillent sous l'identité GitHub de Gaelle, qui pourrait techniquement approuver ; l'approbation doit prouver que Gaelle a vu passer la migration.
+- **Dépendances (S3), limites de longueur des colonnes texte côté serveur (S4) et en-têtes de sécurité du site (S6) : validés** .
+- **Abonné dont Plus a expiré : il peut relire sa sauvegarde, plus l'écraser** (garder). Raison : « données jamais otages ». Alternative écartée : fermer aussi la lecture.
+- **Statut Plus hors ligne** : après l'échéance locale, l'écran Plus peut afficher « expiré » jusqu'au retour du réseau, y compris en cours de session (#1350). Raison : plus honnête que d'afficher Plus actif sans pouvoir vérifier. Alternative écartée : garder « actif » jusqu'à la vérification.
+
+## 2026-10-27 — Une feuille affichée retient « Restaurer mon carnet », adresse ou non (#1320)
+
+- Choix de bonnes pratiques : chaque feuille du bas se déclare ouverte dans un état partagé
+  (`shared/composables/use-open-sheet.ts`) tant qu'elle est affichée et montée, et
+  `app/restore-prompt.ts` le lit avec l'adresse. Raison : l'accueil efface tout de suite de
+  l'adresse la feuille demandée par une notification, et une feuille ouverte d'un tap n'y a jamais
+  été. — Alternative écartée : lire l'adresse seule, qui laissait l'écran recouvrir la feuille.
+- Une feuille demandée par l'adresse (notification, retour de « Modifier ») compte comme ouverte
+  dès que l'accueil l'efface de l'adresse, jusqu'à ce qu'une feuille s'affiche. L'état retombe
+  aussi quand la demande est abandonnée (soin introuvable, fiche ouverte à la place, soin sorti
+  de « À faire »), au démontage de l'accueil, et au plus tard après 5 secondes. Raison : entre
+  l'effacement et l'affichage, le carnet puis le soin se chargent, et la feuille demandée se
+  perdait si l'écran passait devant. Le délai évite de retenir la proposition indéfiniment. —
+  Alternative écartée : effacer l'adresse seulement après l'affichage, ce qui change le retour de
+  « Modifier », qui y laisse son rappel.
+
+## 2026-10-26 — Première proposition de restauration et attente du réseau dans Paramètres › Sauvegarde (#1299, Q53, Q62)
+
+Cas : le 25 octobre, la sauvegarde cloud de Milo et Luna est trouvée pendant que le Carnet de Milo
+est affiché ; plus tard, la notification « Vermifuge de Milo » est touchée et « Restaurer mon
+carnet » recouvrait la feuille ouverte sur l'accueil.
+
+- Choix de cohérence (Q53 appliquée à la première proposition) : après une navigation, la toute
+  première proposition d'un lancement attend elle aussi une arrivée sur l'accueil sans feuille.
+  Elle ne s'ouvre sans arrivée que si la sauvegarde est trouvée pendant que l'accueil est affiché
+  sans feuille dans l'adresse.
+- Décision Q62 (session d'analyse, sous délégation de Gaelle) : pendant qu'une restauration attend
+  le réseau, Paramètres › Sauvegarde applique le masquage de Q54 et affiche à la place le bloc gris
+  de la planche V21 quater, « En attente de réseau » · « La restauration reprendra dès le retour du
+  réseau. Rien n'est perdu. » (textes existants). Restent « Exporter une copie » et « Effacer les
+  données de ce téléphone ». Une sauvegarde cloud déjà active garde son propre état.
+- Lecture de Q62 : le bloc ne s'affiche que si une restauration a été choisie (« Fusionner » ou
+  « Remplacer », ou un choix gardé repris au lancement). Un contrôle de la sauvegarde injoignable,
+  sans choix (compte sans Plus lancé hors réseau, par exemple), laisse l'écran sans sauvegarde cloud
+  complet, comme avant.
+- Pour revenir dessus : l'arrivée se juge dans `core/sync/service/restore-prompt.ts`, à partir de
+  la navigation lue par `app/restore-prompt.ts` ; le bloc d'attente vient de
+  `use-restore-pending.ts`.
+
+## 2026-10-25 — Retour du réseau : « état inconnu → en ligne » compte comme un passage (#1295)
+
+Avis de la session d'analyse sur #1286 et #1293. Cas : le 25 octobre, l'app est lancée sans réseau
+alors que « Restaurer mon carnet » attend la restauration de Milo et Luna ; le premier événement du
+plugin Network est « en ligne », sans « hors ligne » reçu avant. Si l'état de départ avait été pris
+pour « en ligne », ce retour n'aurait pas été vu et la restauration aurait attendu la minuterie
+(jusqu'à 15 min) ou un retour au premier plan.
+
+- Décision : l'état de départ est lu une fois au démarrage (`Network.getStatus`). Tant qu'il n'est
+  pas connu (lecture pas encore revenue, ou en échec), le premier « en ligne » compte comme un retour
+  du réseau. Lu « hors ligne », le premier « en ligne » compte aussi. Lu « en ligne », les « en
+  ligne » répétés par Android ne relancent rien, jusqu'au prochain « hors ligne ». Un événement reçu
+  avant la réponse de la lecture l'emporte sur elle.
+- Inchangé : plusieurs « en ligne » d'affilée ne comptent qu'une fois (#1286). Un Wi-Fi sans accès
+  à internet (portail d'hôtel) n'émet rien quand le vrai accès arrive : la minuterie de « Restaurer
+  mon carnet » le couvre, limite acceptée.
+- Et donc : la ligne `sync_state` d'une base neuve est prouvée par les seules migrations (test de
+  l'installation neuve, sans la repose à l'ouverture de #1286), sans migration ni colonne.
+- Pour revenir dessus : la lecture de départ est dans `onNetworkOnline` (`network-status.ts`).
+
+## 2026-10-25 — « Plus tard » vaut pour la journée, et « Restauration en attente » dans Paramètres › Sauvegarde (#1298, Q53, Q54)
+
+Décision Q53 de la session d'analyse, sous délégation de Gaelle. Cas : le 25 octobre, la sauvegarde
+cloud de Milo et Luna est trouvée après la connexion ; « Restaurer mon carnet » est quitté sans
+choisir. Android garde l'app vivante plusieurs jours : l'écran ne revenait qu'au prochain lancement
+à froid, que personne ne provoque, et le carnet restait sans sauvegarde cloud.
+
+- Décision : quitter l'écran sans choisir ne vaut que pour la journée, jour du téléphone (pas
+  l'heure UTC). Le 26 octobre, à la première arrivée sur l'accueil, l'écran se rouvre, une seule
+  fois dans la journée. Comme pour #1293, seule une vraie arrivée sur l'accueil le rouvre, jamais une
+  feuille ou une saisie en cours. Le jour compté est celui où l'écran est quitté : ouvert à 23 h 50
+  et quitté à 0 h 10, il ne revient que le lendemain.
+- Une arrivée sur l'accueil qui porte une feuille à rouvrir ne compte pas, ni un passage de l'accueil
+  à l'accueil (relecture de #1298) : le 26 à 8 h, la notification « Vermifuge de Milo » touchée, ou
+  « Modifier » puis « Enregistrer » depuis « À faire », ouvre sa feuille et non « Restaurer mon
+  carnet », qui attend la prochaine arrivée sur l'accueil sans feuille.
+- Limite connue, réduite par #1299 : seule une feuille déjà ouverte sur l'accueil quand la
+  sauvegarde est trouvée (d'un tap, ou venue d'une notification au lancement) peut encore être
+  recouverte par la toute première proposition. Une horloge du téléphone reculée d'un jour fait
+  reproposer l'écran une fois.
+- Décision : Paramètres › Sauvegarde affiche en tête un bloc de la famille de « Reconnecte-toi pour
+  reprendre la sauvegarde » (planche V21 ter : ton d'alerte, titre, phrase, bouton), seulement quand
+  un choix de restauration est en attente (après « Plus tard », ou un « Remplacer » abandonné parce
+  que le carnet du téléphone a changé) : « Restauration en attente » · « Ta sauvegarde cloud attend
+  ton choix : fusionner avec le carnet de ce téléphone, ou le remplacer. » · « Choisir » (EN :
+  « Restore pending » · « Your cloud backup is waiting for your choice: merge with the health record
+  on this phone, or replace it. » · « Choose »). « Choisir » ouvre « Restaurer mon carnet », dont le
+  retour ramène à Paramètres › Sauvegarde. Le bloc disparaît dès que le choix est fait ; il ne
+  s'affiche ni pendant le contrôle de la sauvegarde, ni pendant la restauration, ni en attente de
+  réseau, ni hors compte.
+- Choix de cohérence de l'implémentation : l'icône du bloc est celle de la restauration en cours
+  sur « Restaurer mon carnet » (nuage avec flèche vers le bas), et le bouton reprend le style de
+  « Se reconnecter », avec l'icône de restauration (flèche circulaire), comme les autres boutons
+  principaux de la planche (« Se reconnecter » a la sienne).
+- Décision Q54 (session d'analyse, sous délégation de Gaelle) : tant que le bloc est affiché, la
+  rubrique masque « Ton carnet est sur ce téléphone », la phrase sur le risque de perte, la partie
+  « Sauvegarde d'Android » et « Découvrir MémoPatte Plus » ; restent le bloc, « Exporter une copie »
+  et « Effacer les données de ce téléphone ». Aucun texte nouveau. Raison : une personne abonnée ne
+  doit pas lire qu'elle a une sauvegarde cloud, puis une invitation à découvrir Plus. — Alternative
+  écartée : garder l'écran sans sauvegarde cloud sous le bloc.
+- Pour revenir dessus : la journée et l'arrivée se jugent dans `core/sync/service/restore-prompt.ts` ;
+  le bloc et ce qu'il masque viennent de `use-restore-pending.ts`.
+
+## 2026-10-25 — « Remplacer » différé : rien n'est effacé si le carnet du téléphone a changé depuis le choix (#1293)
+
+Décision de Gaelle (« oui d'accord »). Cas : le 25 octobre, après la connexion, « Remplacer » est
+choisi et confirmé dans « Restaurer mon carnet » ; le réseau coupe, « Plus tard » ; une pesée de Milo
+à 12 kg est notée ; au retour du réseau (ou par la minuterie, au lancement, au retour au premier
+plan) la restauration effaçait cette pesée sans nouvelle décision.
+
+- Décision : avant d'écrire un « Remplacer », l'app compare le carnet du téléphone à son état au
+  moment du choix confirmé. S'il a changé, elle n'efface rien, oublie le choix et refait le contrôle
+  de la sauvegarde : « Restaurer mon carnet » repropose « Fusionner » ou « Remplacer », avec le texte
+  existant (« Des données existent déjà sur ce téléphone. »). Sans changement, le remplacement
+  s'exécute comme avant. « Fusionner » n'est pas concerné : il n'efface rien.
+- Et donc (décision de Gaelle, « ok oui ») : l'écran « Restaurer mon carnet » se rouvre de lui-même
+  à la prochaine arrivée sur l'accueil, dans le même lancement, jamais au milieu de ce que fait la
+  personne. Si le choix revient pendant que l'accueil est déjà affiché, l'écran attend qu'elle le
+  quitte puis y revienne : une feuille ouverte sur l'accueil (« Ajouter une pesée », « C'est fait »)
+  n'a pas d'adresse propre, et l'ouvrir alors ferait perdre la saisie en cours.
+- Limite connue, réduite par #1299 : seule une feuille déjà ouverte sur l'accueil quand la
+  sauvegarde est trouvée (d'un tap, ou venue d'une notification au lancement) peut encore être
+  recouverte par la toute première proposition d'un lancement.
+- Moyen, sans colonne ni migration : l'état du carnet est, pour chaque table du carnet (appareils
+  exclus), le nombre de lignes, la plus grande date de modification et la somme des dates de
+  modification. La somme fait changer l'état même quand une correction reçoit une date sous la plus
+  récente (horloge du téléphone revenue en arrière). Cet état est gardé dans le stockage local de
+  l'app avec le choix, et aussi en mémoire pour le lancement en cours (un stockage qui refuse
+  d'écrire ne fait pas reproposer le choix à chaque essai) ; il s'efface avec les autres réglages.
+  Un état perdu, illisible ou d'un ancien format (choix fait avant cette version, stockage effacé)
+  vaut « changé » : le choix est reproposé, jamais un remplacement à l'aveugle. — Alternative
+  écartée : une colonne de `sync_state` pour garder l'état (migration, décision de modèle de
+  données).
+- Limite acceptée : la comparaison se fait juste avant l'écriture, après le téléchargement, mais pas
+  dans la même transaction. Une saisie enregistrée dans l'intervalle, de l'ordre de la milliseconde,
+  entre la lecture de l'état et l'écriture du carnet, ne serait pas vue. Chaque date entre dans la
+  somme arrondie à la milliseconde : une correction datée à moins d'une milliseconde de l'ancienne
+  date ne changerait pas la somme. L'état gardé survit à
+  une déconnexion, sans effet : le choix suivant le remplace.
+- Pour revenir dessus : retirer la comparaison de `restore()` dans `account-restore.ts`, et le
+  traitement d'un choix reproposé dans `core/sync/service/restore-prompt.ts`.
+
+## 2026-10-25 — Ligne unique de `sync_state` reposée à l'ouverture de la base, sans migration (#1286)
+
+Choix de bonne pratique de Claude, en autonomie, pas décision de Gaelle. Constat sur MémoPatte Dev : après la connexion Google, « Restaurer mon carnet » s'ouvre et la
+console répète « Restauration en attente non lue » et « Sauvegarde du compte non contrôlée » ; la
+table `sync_state` existe mais sa ligne `id = 1` manque. Seules les fixtures de développement
+l'effaçaient (`clearAllTables` avant le 2026-10-21, à chaque lancement de développement sur une base
+neuve ou avec un nouveau jeton) ; « Effacer toutes les données » ne fait qu'un `UPDATE`, dans la même
+transaction que le reste.
+
+- Décision : à chaque ouverture, après les migrations, `INSERT OR IGNORE INTO sync_state (id) VALUES
+  (1)` repose la ligne aux valeurs du premier lancement (synchro coupée, aucune restauration en
+  attente). Une ligne présente n'est jamais modifiée. Couvre les lectures, les écritures (un
+  `UPDATE … WHERE id = 1` sur une ligne absente ne fait rien) et les déclencheurs de la file.
+- Alternative écartée : une migration v24 avec le même `INSERT OR IGNORE`. Elle ne repasse qu'une
+  fois : une ligne perdue après la montée de version resterait perdue. Une réparation à la seule
+  lecture de `sync_state` laisserait sans effet une écriture faite avant toute lecture.
+- Avec : le retour du réseau ne compte plus qu'au passage de « hors ligne » à « en ligne ». Sur
+  Android, le plugin Network émet à chaque changement de capacités du réseau (plusieurs fois par
+  seconde), et chaque émission relançait le contrôle de la sauvegarde et la reprise de la
+  restauration, et effaçait l'attente entre deux cycles ratés. Un passage du Wi-Fi aux données
+  mobiles sans coupure ne relance plus rien : le retour au premier plan le fait.
+- Et donc : tant que « Restaurer mon carnet » attend le réseau (restauration interrompue ou contrôle
+  du compte injoignable), un nouvel essai part par minuterie, aux paliers de recul de la synchro (5 s,
+  15 s, 1 min, 5 min, puis toutes les 15 min). Une seule minuterie ; elle s'arrête dès que le flux
+  quitte l'attente (restauration aboutie, déconnexion, changement de compte, choix proposé) et repart
+  du premier palier la fois suivante. Sans elle, une restauration coupée alors que le Wi-Fi reste
+  allumé ne reprenait plus seule. — Alternatives écartées : un bouton « Réessayer » sur cet écran
+  (texte sans maquette) ; accepter que la reprise attende le retour au premier plan.
+- Pour revenir dessus : retirer l'appel de `repairSyncStateRow` dans `openDatabase` ; retirer
+  `installRestoreRetry` de `installSync`.
+
+## 2026-10-24 — La date choisie se juge contre l'instant du « Modifier » qui l'a choisie (#1232, Q40)
+
+Décision de la session d'analyse du moteur, à qui Gaelle a délégué les lectures de règles (Q40,
+spec `traitements.md` R9, R10). Un report qui part de la date choisie par un réglage se juge contre
+l'instant du « Modifier » qui a choisi cette date (date d'écriture des réglages), jamais contre la
+date de grille que ce réglage hérite : héritée, elle dit « la grille n'a pas changé », pas « la date
+n'a pas été choisie ». La date de grille ne tranche que les conflits de grille (#939, inchangé).
+
+- Exemple : Milo, chaque semaine à 20 h depuis le mercredi 4 mars ; le 9, la dose du 11 reportée au
+  18 avec la case ; le 10, ramenée du 18 au 15 sans la case ; le même jour, « Modifier » : chaque
+  semaine à 21 h, « Prochaine dose » le 18. Lecture : 18, 25 mars, 1er et 8 avril ; le report est
+  sans effet, grisé (R11), car R9 ne lit rien avant la date choisie, dite après le report (R10).
+- Un second « Modifier » le même jour qui ne change que les heures en gardant la date choisie ne
+  re-choisit pas la date : un report écrit entre les deux garde son effet. La date n'est re-choisie
+  que si la date choisie change.
+- Sans nouvelle colonne ni migration : la date d'écriture des réglages existe depuis la v14.
+- Alternative écartée : retirer « toujours » de R9 (une date choisie qui reste vide est le défaut
+  nommé par Gaelle).
+
+## 2026-10-24 — « Changer mon adresse e-mail » : l'état est gardé pendant la visite de l'aide (#1213)
+
+Décision de la session d'analyse du moteur, **validée par Gaelle le 2026-10-24** (garder le code en
+mémoire pendant la visite de l'aide : oui ; alternative écartée : ne rien garder). Exemple : à
+l'étape du code de l'adresse actuelle, Sophie touche « Tu n'as plus accès à cette adresse ? », lit
+Aide et contact puis revient par la flèche : l'écran retrouve la nouvelle adresse saisie et le code
+déjà tapé, sans nouvel e-mail ni minute d'attente de plus.
+
+1. La nouvelle adresse, le code tapé et l'heure du dernier envoi sont gardés en mémoire pendant la
+   visite de l'aide, jamais écrits sur l'appareil (un code à usage unique ne se persiste pas).
+2. Le mot de passe n'est pas gardé : il n'a pas à traîner en mémoire hors de l'écran, et il n'est
+   plus demandé à cette étape.
+3. « Renvoyer » reste en attente tant que la minute depuis le dernier envoi n'est pas écoulée.
+4. L'état est effacé quand on quitte l'aide ailleurs que vers l'écran, à la déconnexion, à la
+   suppression du compte et au changement de compte. La flèche de l'écran et le retour d'Android ne
+   gardent rien : un écran « Changer l'adresse » ouvert plus tard repart à zéro.
+5. Connexion par code et « Mot de passe oublié » n'ont pas de lien vers l'aide : rien à garder.
+
+## 2026-10-24 — Élément refusé pour toujours : gardé, compté dans Paramètres › Sauvegarde (#1035)
+
+Règles tranchées par la session d'analyse du moteur le 24 octobre 2026, pour Gaelle. Quand le
+serveur refuse un élément pour toujours (trois refus identiques de la même version : une contrainte
+de vérification, une date du 30 février, une photo trop lourde pour Storage), la synchro ne
+l'efface plus de sa file : elle le garde, marqué refusé, hors de la file. Exemple : la pesée de Milo
+du 12 mars est refusée ; la sauvegarde aboutit et Paramètres › Sauvegarde affiche, sous
+« Dernière sauvegarde : il y a 5 min », « Un élément n'a pas pu être sauvegardé · Contacter l'aide ».
+
+1. L'état disparaît quand l'élément est modifié puis sauvegardé, quand sa suppression est
+   sauvegardée, à la déconnexion, au changement de compte et à la restauration.
+2. La remise en file de tout le carnet retente l'élément refusé.
+3. Texte à pluriel, une seule clé : « Un élément n'a pas pu être sauvegardé · Contacter l'aide »,
+   « {n} éléments n'ont pas pu être sauvegardés · Contacter l'aide » ; en anglais « One item
+   couldn't be backed up · Contact support », « {n} items couldn't be backed up · Contact support ».
+   La ligne s'ajoute sous l'état de la sauvegarde, jamais seule ; elle ouvre Aide et contact.
+4. Les photos refusées par Storage (413, 415, 400) comptent : « élément » les couvre ; une photo
+   trop lourde ou hors JPEG détectée sur le téléphone, sans appel au serveur, est marquée refusée
+   aussi (même règle, même texte).
+5. La ligne s'affiche aussi sous « En attente de réseau » et « Reconnecte-toi », sous l'état
+   principal, jamais seule.
+6. Dès qu'une photo est refusée, « Photos sauvegardées · Oui » disparaît : une ligne fausse est
+   pire qu'une ligne absente.
+7. L'avertissement « modifications non sauvegardées » avant « Effacer les données de ce téléphone »
+   compte aussi les éléments refusés : c'est la perte réelle qu'il annonce.
+8. Un enfant est refusé avec son parent (même état, même texte, même compte) seulement quand son
+   propre envoi bute sur la clé étrangère (23503) et qu'un de ses ancêtres est marqué refusé : il
+   n'est plus réessayé sans fin, « Première sauvegarde en cours » ne reste plus bloqué, et il repart
+   quand le parent est modifié puis sauvegardé. Tout autre échec reste un réessai ordinaire. Un
+   enfant dont le parent est déjà sur le serveur part normalement : le 21 octobre, Milo sauvegardé à
+   8 h, sa modification de 8 h 10 refusée, la pesée corrigée à 9,9 kg à 8 h 20 arrive au serveur
+   (règle (c) du 24 octobre, après la re-relecture de #1206). L'enfant repart aussi quand un
+   parent qui manquait au serveur y arrive enfin (#1209) : le même jour, une période créée à 8 h 30
+   prend un échec passager, sa prise de 8 h 31 bute sur la clé étrangère et, Milo étant refusé, est
+   marquée dès ce premier essai ; au cycle suivant la période arrive, la prise repart et arrive au
+   cycle d'après. De même, l'injection d'un vaccin neuf refusé une fois puis corrigé repart quand
+   le vaccin arrive. Chaque marque dit sa raison, sur le téléphone seulement : ses propres
+   refus, ou le refus d'un ancêtre. Seuls les enfants marqués à cause d'un ancêtre repartent quand
+   le parent est modifié ou arrive au serveur ; la pesée de Milo refusée trois fois pour elle-même
+   garde sa marque, même quand Milo arrive au serveur le 20 mars après un échec passager, jusqu'à
+   ce qu'elle soit elle-même modifiée. Une marque posée avant cette version compte comme refusée
+   pour elle-même : elle n'est jamais levée à tort. Coût accepté : environ 0,15 ms par retrait de
+   la file (5 000 envois : 0,3–0,5 s puis 1,1–1,4 s en base mémoire, répartis sur 5 000
+   allers-retours réseau). La marque de l'enfant se pose en une seule écriture, qui relit
+   l'ancêtre refusé au même instant : Milo modifié pendant ce temps ne laisse plus la pesée cachée.
+
+- Raison : la ligne restait dans le carnet du téléphone sans être dans le cloud, et « Dernière
+  sauvegarde » le taisait (#1035). Un élément refusé ne bloque jamais la file et ne compte pas dans
+  « N éléments sur M » de la première sauvegarde.
+- Alternative écartée : effacer l'entrée de la file et garder le refus dans le seul journal de debug
+  (comportement d'avant, invisible).
+
 ## 2026-10-23 — Deux horloges sur chaque ligne de dose : la décision et la dernière écriture (#1188)
 
 Décision de Gaelle du 23 octobre 2026, relayée par la session d'analyse du moteur. Chaque ligne de
@@ -3049,6 +3321,9 @@ le délai coûte une condition et des objets privés gardés au plus une semaine
 écartées : lister le dossier cloud et effacer ce qu'aucune ligne ne porte (course avec une photo
 qu'un autre appareil vient d'envoyer) ; effacer tout de suite (perte de P1 dans l'exemple). — À
 garder en tête : une ligne de la tablette tirée après les 7 jours ne protège plus P1.
+_Remplacée en partie le 2026-10-28 (#1355)_ : « lister le dossier cloud et effacer ce qu'aucune
+ligne ne porte » n'est plus écarté ; voir « Ménage des photos du cloud à la connexion ». La file et
+son délai de grâce restent.
 
 ## 2026-10-22 — Photos cloud : lecture et effacement sans droit Plus actif, envoi et remplacement réservés à Plus
 
@@ -3650,6 +3925,30 @@ une première valeur choisie par l'appelant ne doit pas masquer la vraie. — Al
 première valeur seule (entrée précédente : l'appelant la choisit) ; la dernière valeur seule (elle
 pourrait n'être qu'une adresse interne de la plateforme).
 
+2026-10-22 — **Webhook RevenueCat : le serveur relit l'état chez RevenueCat à chaque événement**
+(#89, questions Q1 à Q8 du coffre de Gaelle). Réponses de la session d'analyse du 22 octobre, à qui
+Gaelle a délégué les lectures, sauf Q2, Q4, Q6 et Q7, tranchées par elle le 2026-10-26. Q1 : quel que soit l'événement, la
+fonction redemande à RevenueCat l'état actuel du droit Plus du compte et le recopie dans
+`plus_entitlements` ; un événement en double ou en retard redonne la même ligne, sans stocker
+`event.id` ; si le compte n'existe plus, rien n'est demandé à RevenueCat. Le compte se cherche dans
+tous les identifiants de l'événement (principal, alias, transfert « de » et « vers ») ; sans aucun
+compte MémoPatte, l'événement est ignoré et journalisé. Q3 : les 12 mois de conservation partent de
+la date de fin d'accès de la ligne, délai de paiement compris, sans nouvelle colonne. Q4 : un achat en
+bac à sable donne Plus côté serveur ; un seul webhook, production et bac à sable (confirmé par Gaelle le
+2026-10-26 pour le test interne, à revoir à la sortie). Q5 : le réglage de restauration de RevenueCat
+reste « Transfer to new App User ID » ; le serveur relit les deux comptes. Q6 : décidé par Gaelle le
+2026-10-26, la signature HMAC (#1090) est **obligatoire dès le déploiement** : tant que le secret de
+signature n'est pas posé, la fonction refuse tout ; le secret d'en-tête fait au moins 32 caractères
+(#1327). Q8 : le critère de test devient l'événement de test reçu sans écriture, puis un achat en bac
+à sable sur le vrai projet, avec Gaelle. Q2, confirmée par Gaelle le 2026-10-26 : un remboursement
+coupe l'accès à la date du remboursement ; la dernière sauvegarde reste lisible 12 mois à partir de
+cette date. Q7, confirmée par Gaelle le 2026-10-26 : pendant la pause d'un abonnement mensuel, la
+sauvegarde est en pause et reprend au premier paiement. Un événement d'achat perdu (#1208) est mis de
+côté pour le moment (Gaelle, 2026-10-26). — Raison : RevenueCat renvoie un événement raté jusqu'à 80 minutes plus tard, donc dans le
+désordre ; relire l'état du moment rend l'ordre indifférent. — Alternative écartée : appliquer chaque
+événement selon son type, avec une table des événements reçus et une règle par type (remboursement
+d'un achat à vie, pause, transfert).
+
 2026-10-23 — **Le retour d'Android revient à l'étape précédente du code, comme la flèche** (#1106).
 Décision de Gaelle du 23 octobre (« oui »). Sur « Changer mon adresse e-mail » et « Mot de passe
 oublié », à l'étape où l'app attend un code, le bouton ou le geste retour d'Android ramène à la saisie
@@ -3687,3 +3986,598 @@ présent sur le téléphone). Une réussite tardive à la connexion ou à la cr�
 l'écran part, la personne est connectée. Dans « Changer mon adresse e-mail », la réponse tardive est
 ignorée et l'écran revient à la saisie. Le renvoi du code ignore une réponse tardive : plus de « Code
 envoyé à … » sur un formulaire revenu en arrière. — Alternative écartée : ignorer le retour pendant la vérification.
+
+2026-10-24 — **Données transmises par Google et adresse jamais confirmée.** Décision de Gaelle du 24
+octobre : (1) à la connexion avec Google, le nom et la photo de profil transmis par Google sont
+conservés avec le compte et supprimés avec lui ; la politique de confidentialité et la page de
+suppression de compte (FR et EN) le disent. (2) Une adresse jamais confirmée (code d'inscription jamais
+saisi) est supprimée au bout de 7 jours, sans e-mail (livraison suivie par #1224). — Alternatives
+écartées : effacer le nom et la photo dès l'inscription ; garder 12 mois l'adresse jamais confirmée.
+
+2026-10-24 — **Un report redéplacé ne part de la date choisie que s'il est plus récent que le réglage**
+(#1195, spec `traitements.md` R9, R10 ; décision Q26 de la session d'analyse du moteur, à qui Gaelle a
+délégué les lectures de règles). La règle de #939 (la dose quitte l'ancienne arrivée d'un report
+quand c'est la date choisie par un réglage) ne vaut que quand le report est plus récent que la grille
+de ce réglage ; réglage plus récent : le report est sans effet, grisé (R11). À un téléphone,
+« Modifier » est toujours le plus récent : la date choisie montre sa dose (R9). Milo, chaque jour sans
+heure depuis le 6 mars ; le 9, la dose du 10 reportée au 21 avec « Décaler aussi les doses
+suivantes », le 12 ramenée au 17, puis « Modifier » : toutes les 2 semaines, « Prochaine dose » le
+21 : la fiche montre le 21 mars. Deux téléphones, cas #939 avec B plus récent : 12, 19, 26 au lieu
+de 15, 19, 26 ; cas Q1 avec B plus récent : une dose de trop le 11, versée en résidu (#986). —
+Raison : une personne seule voyait une date choisie vide. — Alternative écartée : garder #939 dans
+les deux ordres (la date choisie resterait vide à un téléphone). — Pour revenir dessus : retirer la
+condition de date dans `oldArrivalChooser` et `chooserOf`, et rétablir « dans les deux ordres » dans R10.
+
+2026-10-24 — **« En plus » ou « Remplace celle du … » : on demande ; chaque point d'entrée nomme son
+échéance** (#1228, spec `traitements.md` R5, TR-13, TR-19, §10 du 24 octobre). Décisions de Gaelle du
+24 octobre, cadrées par la session d'analyse du moteur (Q27, Q28, Q29). (1) Une prise notée un rythme
+ou plus avant la dose visée, ou avant la première échéance, pose « Cette prise » : « En plus » ou
+« Remplace celle du 1er nov. », depuis « Fait à une autre date » de la fiche et depuis « C'est fait »
+de la carte, qui ouvre alors la feuille. « Remplace » écrit ce qu'écrit une prise donnée en avance de
+moins d'un rythme (dose couverte, date réelle, prochaine dose par la grille, case « Décaler aussi »
+aux conditions habituelles) ; « En plus » ne change pas. Luna, Bravecto tous les 3 mois, première
+prise le 1er novembre, donnée le 24 octobre : « En plus », la prochaine dose reste le 1er nov. ;
+« Remplace », prochaine dose le 1er févr. 2027. (2) La carte de la fiche vise sa dose quelle que soit
+la date choisie, les jours vont du lendemain de l'échéance précédente à aujourd'hui, une dose plus
+ancienne passe par le bandeau ; la lecture « dernière échéance tombée à cette date ou avant »
+disparaît. (3) La fiche ne grise plus la seconde prise du jour : elle pose la question ; « déjà
+notée aujourd'hui » reste pour « À faire » et les notifications. Aucun geste ne change l'échéance
+d'une prise existante (« Changer la date » : #1229). Le choix s'écrit avec les lignes existantes
+(prise en plus, ou prise de la dose visée) : ni colonne, ni migration, ni changement d'export ou de
+synchro. — Raison (Gaelle) : « l'utilisateur répond et fini les devinettes » ; « si je clique sur la
+dose du jour et que je mets "fait hier", je ne veux pas que ce soit la dose d'avant qui soit
+comptabilisée ». — Alternatives écartées : la règle par distance ; couvrir d'office à moins d'un
+rythme avant la première échéance ; une question « quelle dose ? » qui referait le bandeau.
+
+2026-10-24 — **« Changer la date » d'une prise donnée change sa date réelle, jamais son échéance**
+(#1229, spec `traitements.md` TR-13, TR-24 bis, R6, §10 du 24 octobre). Décision de Gaelle du 24
+octobre (Q30, section B « Changer la date, comportement complet » validée telle quelle), cadrée par la
+session d'analyse du moteur. Aucun geste ne change l'échéance d'une prise existante. Milo, Métacam tous
+les jours à 8 h et 20 h, 8 h du 24 notée ; menu ⋮ de la prise du 23 à 20 h › « Changer la date » › le
+24 : « 23 oct. · 20 h — Donnée le 24 oct. », aucun bandeau, 20 h reste la dose du jour. Jours
+possibles du lendemain du jour un rythme avant l'échéance jusqu'à aujourd'hui (Bravecto tous les 3
+mois, prise du 1er nov. : du 2 août à aujourd'hui) ; grisés : un rythme ou plus avant, tout jour futur ;
+aide sous le calendrier « Choisis une date à partir du 23 oct. » (texte existant) ; case « Décaler
+aussi » aux conditions habituelles, jugées à la nouvelle date. — Raison : une personne seule voyait sa
+prise sauter sur une autre dose et un bandeau apparaître ; la date choisie ne dit jamais quelle dose
+est visée (Q28). — Alternative écartée : la lecture Q-C1 étendue du 11 octobre (la prise corrigée
+après une échéance encore sans prise vise la dose que « Fait à une autre date » noterait ce jour-là).
+— Pour revenir dessus : rétablir `lateTarget` dans `gestures/redate.ts` (commit c61a447b).
+
+2026-10-24 — **« Changer la date » : « Cette prise » pour une prise en plus, la case comme « Fait à une
+autre date »** (#1229, spec `traitements.md` TR-24, TR-24 bis, R5, R6, §10 du 24 octobre). Décisions
+de la session d'analyse du moteur du 24 octobre (Q37, Q38). (1) Q37 : pour les jours où une prise en
+plus déplacée couvrirait une dose, la feuille pose « En plus » / « Remplace celle du … » (mêmes textes
+que Q27), « Enregistrer » grisé sans réponse ; le message reste « Prise déplacée au … » ; la case de
+Q30 garde les conditions actuelles (décision de Gaelle du 3 octobre). Milbemax chaque vendredi, prise
+« En plus » le 16, changée au 17 : « En plus », prochaine dose le 23 ; « Remplace », la dose du 23
+donnée le 17, prochaine dose le 30. (2) Q38 : la case « Décaler aussi » de « Changer la date » n'est
+proposée que si, au jour de la nouvelle date, la dose de la prise est encore la dose du moment (retard,
+G20) ou une dose à venir ; sinon c'est une dose non renseignée, sans case, comme depuis le bandeau (R6). Milo,
+Métacam 8 h et 20 h, rien de noté le 24 à 9 h 40 : la prise du 23 à 20 h changée au 24, pas de case,
+les doses du 24 restent à donner. — Raison : un « Remplace » silencieux, et une case qui effaçait les
+doses du jour. — Alternatives écartées : griser les jours d'une prise en plus ; la case dès que la date
+change. — Pour revenir dessus : `redateAsksExtraOrReplaces` et la condition `unlogged` de `redateGiven`
+(`gestures/redate.ts`).
+
+2026-10-24 — **« Fait à une autre date » depuis « À faire » : le calendrier et la question de la
+fiche** (#1239, spec `traitements.md` R5, TR-13 ; décision Q36 de la session d'analyse du
+moteur, à qui Gaelle a délégué les lectures de règles). Pour la même dose, « À faire » ouvre le calendrier de la fiche (du lendemain de l'échéance
+précédente à aujourd'hui, jours antérieurs grisés avec l'aide du bandeau) et pose la même question
+« Cette prise » ; tant qu'elle n'a pas de réponse, aucun récapitulatif ne parle de dose couverte ; à
+plusieurs heures, l'aide de « Remplace » donne le jour et l'heure de la prochaine dose. Luna,
+Bravecto tous les 3 mois, première dose le 1er nov. : le 24 oct., depuis « À faire », tous les jours
+jusqu'au 24 se choisissent, et le 24 pose « En plus » / « Remplace celle du 1er nov. ». « Donnée
+quand ? » d'une notification garde sa borne. — Raison : Q34 I3 vaut pour toute entrée ; avant, le
+récapitulatif annonçait « Dose du 1er nov., donnée le 24 oct. » alors que la prise s'écrivait en
+plus. — Alternative écartée : depuis « À faire », aujourd'hui seulement.
+
+2026-10-25 — **La case « Décaler aussi » : une seule condition pour « Fait à une autre date » et
+« Changer la date »** (#1242, #1253, #1255, #1256, spec `traitements.md` R6, TR-24 bis ; Q38 du 24
+octobre appliquée par la session d'analyse du moteur, à qui Gaelle a délégué les lectures de règles).
+Les deux gestes lisent la même condition, jugée au jour de la nouvelle date sur le carnet sans la
+prise, avec les reports et décalages de la journée : la case est proposée pour la dose du moment et
+toute dose à venir, jamais pour une dose déjà non renseignée ce jour-là, cochée par défaut. Milbemax
+chaque vendredi, le 20, la dose du 16 en retard : la dose du 23 donnée le 18, par « Fait à une autre
+date » comme par « C'est fait » puis « Changer la date », a la case (avant : seulement « Changer la
+date »). Métacam à 8 h et 20 h, la dose de 20 h du 9 mars reportée au 5 avril avec la case ; le 13,
+la dose de 8 h du 9 donnée le 10 a la case par les deux gestes (avant : seulement « Fait à une autre
+date »). — Raison : deux calculs de la même condition donnaient deux écrans pour le
+même geste. —
+Alternative écartée : juger « Changer la date » sans le décalage de la journée. — Pour revenir
+dessus : `offersShiftFor` (`gestures/shift-offer.ts`).
+
+2026-10-25 — **La case « Décaler aussi » : N1 pour les deux gestes, sauf la prise qui porte son
+propre décalage** (#1242, #1253, #1255, #1256, spec `traitements.md` R6, TR-24 bis ; Q46 de la
+session d'analyse du moteur, à qui Gaelle a délégué les lectures de règles, qui remplace Q43 et Q44).
+Dans la même condition pour les deux gestes : une dose déjà non renseignée aujourd'hui, jugée sans la
+prise corrigée, n'a jamais la case (N1) ; une prise qui porte déjà sa propre ligne de décalage (donnée
+en retard ou en avance avec la case) garde la case quand on change sa date, la case déplace son
+décalage (R6) ; sinon, Q38 au jour de la nouvelle date. Milbemax chaque vendredi, rien depuis le 9 :
+la dose du 16 donnée le 17, par « Fait à une autre date » comme par « Changer la date », n'a pas la
+case, le 24, le 25 comme le 31. La dose du 16 donnée le 19 avec la case, changée au 17 : case le 27
+comme le 31, la suite repart du 17. Mensuel du 31, le 3 mars : la dose du 31 janvier donnée le 1er
+février n'a pas la case. Cas résiduel : une prise redatée sans case garde le décalage qu'elle avait
+écrit (Q30). — Raison : la case ne dépend jamais du jour où l'on corrige. — Alternatives écartées :
+la dose du moment ou à venir aujourd'hui et au jour choisi (Q43, retirait la case des corrections
+d'une prise qui porte son décalage) ; comparer le calendrier avec et sans le décalage (Q44, case le
+25 mais pas le 24 ni le 31). — Pour revenir dessus : `offersShiftFor` (`gestures/shift-offer.ts`).
+
+2026-10-25 — **Décalage reconnu par jour et heure : #1262** (spec `traitements.md` R6, N2 ;
+décision de bonne pratique dans le périmètre de Q46 de la session d'analyse du moteur). Le décalage
+d'une journée suit la prise corrigée quand il est ancré à sa date ; quand une autre heure de la
+même journée a été donnée le même jour, seulement s'il porte son heure. Luna, tous les 3 jours à
+8 h et 20 h depuis le 1er mars ; le 8, les doses du 7 données le 8, 8 h sans la case, 20 h avec (suite
+aux 11, 14, 17) ; le 10, la prise de 8 h changée au 9 (ou au 6), case décochée : le décalage de la
+prise de 20 h reste au 8, la suite aux 11, 14, 17 (avant : il était supprimé, la suite revenait aux
+10, 13, 16). La prise de 20 h changée au 9 garde le comportement d'avant. Une prise seule à sa date
+dans sa journée est inchangée. Le décalage d'une dose avancée (G18) garde l'heure de son report, qui
+ne dit pas quelle prise l'a réécrit : il reste reconnu par sa date seule, comme avant. Luna, la dose de
+8 h du 7 avancée au 6 avec la case, les doses du 6 données le 5, 20 h avec la case ; le 8, la prise
+de 20 h changée au 6 : le décalage revient au 6, doses les 9 et 12, comme à une heure. Résidu, le même
+qu'avant : la prise de 8 h, changée au 6, ramène aussi ce décalage au 6. — Raison : une prise ne
+défait pas le décalage qu'une autre a écrit. — Alternative écartée : comparer toujours l'heure du
+décalage, qui garde l'heure de la première ligne écrite sur la journée (un report d'une autre heure,
+#1255) et retirerait son décalage à la prise qui l'a réécrit. — Pour revenir dessus : `ownsDayShift`
+(`gestures/changes.ts`).
+
+2026-10-25 — **Un geste sur une heure ne réécrit jamais le décalage d'une autre heure** (#1262, spec
+`traitements.md` R6 ; Q48 de la session d'analyse du moteur, à qui Gaelle a délégué les lectures de
+règles). Pour les deux gestes, la case n'est pas proposée quand la journée porte déjà le décalage
+écrit par la prise d'une autre heure donnée (même définition que l'entrée précédente). Luna, tous les
+3 jours à 8 h et 20 h depuis le 1er mars ; les doses du 7 données le 8, 20 h avec la case ; le 10, la
+prise de 8 h changée au 9, ou « Fait à une autre date » au 9 pour 8 h : pas de case, le décalage reste
+ancré au 8, la suite aux 11, 14, 17 (avant : case proposée, cochée elle ancrait la journée au 9, suite
+aux 12, 15, la prise de 20 h restant au 8). La prise de 20 h changée au 9 garde sa case. Même chose en
+hebdomadaire (doses du 20 octobre données le 21, suite au 28). — Raison : « le décalage est de la
+journée » dit qui le lit, pas qui a le droit de le réécrire. — Alternative écartée : laisser la
+dernière heure sans prise réancrer la journée. — Pour revenir dessus : `offersShiftFor`
+(`gestures/shift-offer.ts`).
+
+2026-10-25 — **Résidus #1258 : deux défauts de code des « heures seules »** (spec `traitements.md`
+R6, R7 ; décision de bonne pratique dans le périmètre de la décision R7 de la session d'analyse du
+moteur, à qui Gaelle a délégué les lectures de règles : défaut de code, pas une règle nouvelle).
+(1) Un décalage vaut aussi pour les réglages de même rythme qui continuent celui sous lequel il a été
+écrit : Luna, chaque semaine à 6 h, 12 h, 18 h et 23 h ; 23 h du 11 avril oubliée, la dose de 6 h du
+11 reportée au 18 avec la case, « Prochaine dose » le 18, la dose de 12 h du 18 reportée au 21 avec la case : une
+posologie seule n'ajoute plus 23 h au 21 (avant : le réglage remplacé le jour même cédait le 18 avec
+ses quatre heures ; graines 590000162, 630000745). (2) La journée de départ d'un report se juge sur la
+grille du réglage sous lequel il a été écrit : Milo, tous les 3 jours à 6 h, 12 h, 18 h et 23 h dès le
+22 mars ; le 24, la dose de 6 h du 22 reportée au 24, 6 h du 24 donnée, 18 h du 24 reportée au 27 avec
+la case, 8 h du 31 mars reportée au 2 avril avec la case, puis chaque semaine, puis tous les 2 jours : le 27 ne reçoit que 18 h (avant : 18 h et 23 h).
+Sur 4 000 carnets aléatoires (graines 711000000 à 711003999), lecture du calendrier entière, avec
+posologie seule et heures seules à chaque pas, identique à `main` pour chacun des deux pas. Limite
+connue : la grille d'origine du réglage du report est lue sans ses décalages (graine
+600000926 entière, test `it.fails`). — Raison : une personne seule voyait une dose apparaître sans
+geste. — Alternative écartée : juger la journée de départ sur la grille en vigueur (lecture d'avant,
+qui donne au report des heures qu'il n'a jamais vues). — Pour revenir dessus : `leftDays`
+(`left-days.ts`, `reference-days.ts`) et `onlyArrived` (`calendar-reports.ts`, `arrivedOnly` dans
+`reference-arrivals.ts`).
+
+2026-10-25 — **« Prochaine dose » sur une journée de la grille où arrive aussi un report : la journée
+part entière** (#1274, spec `traitements.md` R7 ; Q50 de la session d'analyse du moteur, à qui Gaelle a
+délégué les lectures de règles). La dose touchée emmène sa journée, avec ou sans la case, et le report
+qui y arrivait la suit au même jour ; le décalage de la journée d'origine du report reste à la prise
+qui l'a écrit (Q48). Milo, tous les 3 jours à 8 h et 20 h dès le 1er mars ; le 4, 20 h reportée au 6
+sans la case, puis 8 h donnée le 3 avec la case (le 6 à 8 h et 20 h, puis le 9 et le 12) ; le 6, 8 h
+déplacée au 7 avec la case : le 7 à 8 h et 20 h, puis le 10 et le 13 (avant : le 7 à 20 h seul, la
+dose de 8 h nulle part) ; sans la case : le 7, puis le 9 et le 12 (avant : refusé) ; 20 h déplacée au 7
+avec la case : le 6 garde 8 h. Sur 4 000 carnets aléatoires (graines 713000000 à 713003999), lecture
+du calendrier identique à `main` sauf 5 carnets, tous par ce geste : la graine 713003143 perdait la
+dose de 8 h du 2 avril sur `main`, les quatre autres changent de bornes ou d'acceptation du
+déplacement. Hors de ce cas (report avec son propre décalage, date choisie, arrivée devenue premier
+jour d'un nouveau rythme, #780), le report arrivé est redéplacé comme avant. — Raison : une personne
+seule voyait une dose disparaître (R11). — Alternative écartée : refuser le geste avec la case comme
+sans elle (refus sans raison visible, la journée ne montrant que deux doses ordinaires). — Pour
+revenir dessus : `arrivalJoinsGridDay` et `followerLines` (`gestures/moved-report.ts`).
+
+2026-10-25 — **Deux reports arrivés le même jour ne se séparent pas ; un report ne se coupe pas**
+(#1274, spec `traitements.md` R7 ; Q51 de la session d'analyse du moteur, à qui Gaelle a délégué les
+lectures de règles ; précise Q50). (1) Un geste qui séparerait deux reports en vigueur arrivés le
+même jour est refusé : « Supprimer » l'un (« Supprime d'abord le report du 4. »), ou changer la date
+de l'un (« Change d'abord la date du report. »). Milo, tous les 3 jours à 8 h et 20 h dès le 1er
+mars ; le 4, 20 h reportée au 6 sans la case, 8 h donnée le 3 avec la case ; le 6, 8 h du 6 déplacée
+au 7 avec la case (le 7 à 8 h et 20 h) : « Supprimer » le report de 8 h est refusé (avant : le 6 à
+8 h et 20 h et le 7 à 20 h) ; 8 h du 6 déplacée au 8 sans la case, puis changée au 7, au 6 ou au 9 :
+refusé (avant : le 8 à 20 h en plus). (2) Le report qui arrive ne suit la journée que s'il n'apporte
+aucune heure plus tôt que l'heure touchée ; sinon le geste est refusé : à 8 h, 14 h et 20 h, 14 h du 4
+reportée au 6 (14 h et 20 h), 20 h du 6 déplacée au 7 est refusé, avec ou sans la case, de même quand
+20 h du 4 était donnée avant le report ; 14 h ou 8 h du 6 restent permis. — Raison : les deux gestes
+faisaient apparaître une dose. — Alternative écartée : relier les reports (les déplacer ou supprimer
+ensemble). — Pour revenir dessus : `sharedArrival` et `arrivalOnGridDay`
+(`gestures/moved-report.ts`), refus `arrival-shared`.
+
+2026-10-25 — **Deux reports arrivés le même jour : le dernier écrit se supprime seul** (#1274, spec
+`traitements.md` R7 ; Q52 de la session d'analyse du moteur, à qui Gaelle a délégué les lectures de
+règles ; corrige l'impasse de Q51). Le report écrit en dernier, celui que l'autre a suivi (Q50) ou,
+sans ce lien, le plus récent, se supprime seul : la suppression défait le geste qui a formé la paire,
+le report qui l'avait suivi revient à son arrivée d'avant. L'autre report reste refusé tant que le
+dernier existe, et tout refus de la paire, « Changer la date » compris, nomme ce dernier report
+(« Supprime d'abord le report du 6 mars. », anglais « Delete the postponement of the Mar 6 dose
+first. », clé à part). Milo, tous les 3 jours à 8 h et 20 h dès le 1er mars ; le 4, 20 h reportée au
+6 sans la case, 8 h donnée le 3 avec la case ; le 6, 8 h du 6 déplacée au 7 avec la case : « Supprimer »
+le report du 6 rend le 6 à 8 h et 20 h, puis le 9 et le 12 (avant : refusé, comme celui du 4 et le
+changement de date de 8 h du 7, sans geste possible). Restent deux trous connus, en tickets : #1287
+(« Modifier » avec « Prochaine dose ») et #1288 (corriger la prise ou supprimer le décalage du 4). —
+Raison : un refus désigne toujours un geste possible. — Alternative écartée : relier les deux reports.
+— Pour revenir dessus : `lastOfPair` (`gestures/moved-report.ts`) et `followerBack`
+(`gestures/remove.ts`).
+
+2026-10-25 — **Le compte des doses à donner reste informatif** (#1274, M-1 de la re-relecture ; décision
+de bonne pratique). Les invariants « doses à donner » et « dose déplacée absente » de la campagne
+d'invariants comptent sans bloquer : leurs graines rouges (690000861, 690000094, 700000003,
+700000926) se reproduisent sur `main` et sont suivies par #1285, avec #1281 à #1284 épinglés en
+`it.fails`. — Raison : bloquer une campagne sur des défauts antérieurs arrêterait tout autre pas du
+moteur. — Alternative écartée : les rendre bloquants avec une liste de graines exclues, qui ne couvre
+pas les graines neuves. — Pour revenir dessus : passer les compteurs `lostMoves` et `addedDoses`
+(`dose-calendar.invariants.spec.ts`) dans les échecs une fois #1281 à #1285 fermés.
+
+2026-10-25 — **Une dose ramenée à son jour d'origine sorti du calendrier y revient** (#1282, spec
+`traitements.md` R7, R11 ; Q55 de la session d'analyse du moteur, à qui Gaelle a délégué les lectures
+de règles, lecture B). Le geste passe et la dose revient sur son jour d'origine, même quand ce jour a
+quitté le calendrier, comme un report vers un jour hors rythme : sa ligne reste, arrivée sur ce jour,
+et rien d'autre ne bouge. Milo, toutes les 2 semaines à 20 h dès le 13 mars ; le 15, la dose du 27
+donnée d'avance avec la case, passage à 8 h, 14 h et 20 h, 8 h du 29 reportée au 8 avril avec la case,
+puis le décalage de la prise supprimé : le 8 avril à 8 h, 14 h et 20 h, puis le 10 ; 8 h du 8 avril
+ramenée au 29 mars : le 29 à 8 h, 14 h et 20 h, puis le 10 (avant : les trois doses du 8 avril
+disparaissaient). Seulement quand l'arrivée n'avait que les doses du report et que le jour d'origine
+n'est pas avant une date choisie : sinon le report ramené est supprimé comme avant, et la date choisie
+cède ses doses (Q58, #1283). Dans l'historique, la ligne prend le titre d'une dose ordinaire (« 29 mars
+2026 », ou avec l'heure), sans « Reportée au ». Sur 4 000 carnets aléatoires (graines 731000000 à
+731003999), lecture du calendrier identique à `main` sauf 3 carnets, tous par ce geste, où `main`
+perdait la dose (731000764, 731000924, 731002238). — Raison : un refus laisserait une dose au 8 avril sans geste possible ; la personne veut
+revenir sur une dose précise. — Alternative écartée : refuser le geste (R11). — Pour revenir dessus :
+`homeLine` (`gestures/moved-report.ts`), `homecomings` (`lines.ts`, `calendar-reports.ts`,
+`journeys.ts`) et `returnsOf` (`reference-lines.ts`, `reference-arrivals.ts`).
+
+2026-10-25 — **Ramenée au jour d'origine d'un report, une dose emmenée par une date choisie la vide**
+(#1282, #1283, spec `traitements.md` R7 ; Q58 de la session d'analyse du moteur, à qui Gaelle a
+délégué les lectures de règles ; remplace Q56, qui laissait ses doses à la date choisie ; confirme
+Q50). Les doses de la date choisie sont celles que le report y avait emmenées : quand il repart, elles
+repartent avec lui. Milo, tous les jours à 8 h et 20 h dès le 11 avril ; le 9, 8 h du 11 reportée au
+15 avec la case ; le 11, « Modifier » : « Prochaine dose » le 13 ; 8 h du 13 déplacée au 12 sans la
+case, puis ramenée au 11 sans la case : le 11 à 8 h et 20 h, le 13 ne garde rien. Avec la case :
+limite connue #1303 (aujourd'hui rien au 11 et le 13 garde ses doses ; G13 attend la série depuis le
+11). Une date choisie aux heures différentes (6 h, 12 h, 18 h et 23 h le 6 mars, report
+parti du 3 à 8 h) : le 3 reçoit 6 h, 12 h, 18 h et 23 h, le 6 ne garde rien. Le retour de Q55 ne
+s'applique pas à un jour d'origine d'avant une date choisie : ce cas relève de la réécriture du report
+depuis la date choisie (#1283). — Raison : rien n'apparaît sans geste (Q51), comme toute dose touchée
+qui quitte sa journée (R7). — Alternative écartée : la date choisie garde ses doses (Q56), qui en
+ajoutait deux. — Pour revenir dessus : la condition `beforeChosen` de `homeLine`
+(`gestures/moved-report.ts`) et `homeBeforeChosen` (#1283).
+
+2026-10-25 — **La première dose d'une date choisie, ramenée au jour d'origine de son report, y
+arrive** (#1283, spec `traitements.md` G13 ; Q50 de la session d'analyse du moteur, à qui Gaelle a
+délégué les lectures de règles ; différent de Q40, ici le déplacement est plus récent que le réglage).
+Milo, tous les jours à 8 h et 20 h dès le 11 avril ; le 9, 8 h du 11 reportée au 15 avec la case ; le
+11, « Modifier » : « Prochaine dose » le 13 (le report arrive le 13). 8 h du 13 avancée au 11 sans la
+case : le 11 à 8 h et 20 h, le 13 ne garde rien, puis le 14 (avant : le report et son décalage étaient
+supprimés, rien n'arrivait le 11, le 13 restait à donner) ; 20 h du 13 au 11 : le 11 à 20 h, le 13 garde
+8 h ; de même en deux gestes (8 h du 13 au 12, puis du 12 au 11), sans heure ou à une heure. La
+ligne du report est réécrite depuis la dose de la date choisie (G13). Sur 4 000 carnets aléatoires (graines
+730000000 à 730003999, 11 036 déplacements comparés), un seul geste change par rapport à `main`, le même
+cas (graine 730002161 : dose sans heure du 13 mars, date choisie, avancée au 3 sans la case, arrive le
+3) ; sur 4 000 autres (732000000 à 732003999, 11 023 déplacements), aucun. Limite connue, #1303 : avec la case, rien n'arrive encore le 11 (la ligne de décalage partirait du
+13 et la série ne repartirait pas du 11 ; correctif de lecture à part). — Raison : une personne seule voyait
+son geste sans effet (R11). — Alternative écartée : refuser le geste. — Pour revenir dessus :
+`homeBeforeChosen` (`gestures/moved-report.ts`).
+
+2026-10-25 — **La dose avancée avant la date choisie garde son jour d'origine ; un report revient
+toujours à son jour d'origine** (#1283, spec `traitements.md` G13, G6 ; Q59 de la session d'analyse du
+moteur, à qui Gaelle a délégué les lectures de règles ; remplace Q57, qui permettait le 12 alors qu'en
+quotidien un jour vaut un intervalle). Milo de #1283, 8 h du 13 avancée au 11 sans la case : « Prochaine
+dose » sur la dose du 11, sans la case, ne permet que le retour au 13, qui annule le geste ; le 12 reste
+refusé (G6) ; avec la case, le 13 et après ; « Supprimer » le report remet le 13. Le refus « aucune date
+possible seule » ne vaut plus pour un report dont le jour d'origine est la seule date : il peut y
+revenir (esprit de Q55), pour tout report. Le 12 portant 8 h et 20 h reportées, 20 h seule ramenée au 11
+est refusée (« Supprime d'abord le report du 11 avr. », Q51 : le report ne se coupe pas). Un report plus
+ancien que la date choisie, qui ne porte pas sa dose, ne la prend pas en revenant à son jour d'origine
+(graine 733002387 : le 3 avril ramené au 4, le 8 garde sa dose, comme sur `main`). Sur 4 000 carnets
+(graines 733000000 à 733003999, 11 055 déplacements), 55 carnets changent, tous par un retour au jour
+d'origine devenu permis là où il était refusé. — Raison : un refus sans date possible laissait la
+personne sans moyen d'annuler son geste. — Alternative écartée : permettre le 12 (exception à G6). —
+Pour revenir dessus : `no-date-alone` dans `planOf` (`gestures/move.ts`) et `homeBeforeChosen`.
+
+2026-10-26 — **Le retour au jour d'origine, seule date possible, n'est permis que s'il y remet une
+dose** (#1283, spec `traitements.md` G13 ; Q60 de la session d'analyse du moteur, option A ; précise
+Q59). Luna, chaque semaine à 20 h dès le 7 mars ; le 5, la dose du 7 reportée au 25 avec la case, puis
+« Modifier » tous les 3 mois, « Prochaine dose » le 8 ; le 7, « Prochaine dose » sur le 25 sans la
+case : le 7 n'est plus proposé (refus « aucune date possible seule », sans texte nouveau), car le
+choisir faisait disparaître le 25 sans rien remettre le 7 ; « Supprimer » le report reste la sortie.
+Un retour qui remet bien sa dose reste permis (tous les jours à 20 h, la dose du 7 reportée au 10
+avec la case revient au 7). — Raison : le jour d'origine a quitté le calendrier par le décalage de ce
+même report ; l'y ramener sans le décalage perdait une dose. — Alternatives écartées : la faire
+revenir hors rythme (B), garder le résidu (C). — Pour revenir dessus : `no-date-alone` dans `planOf`
+(`gestures/move.ts`).
+
+2026-10-26 — **Une prise sur le jour d'origine où la dose est revenue se pose sur son arrivée**
+(#1282, spec `traitements.md` R7 ; Q61 de la session d'analyse du moteur, à qui Gaelle a délégué les
+lectures de règles ; aucune règle nouvelle, application de Q55). Revenu à son jour d'origine, le
+report y arrive : une prise ce jour-là se lit comme sur l'arrivée de tout report. Milo (cas de Q55),
+8 h du 8 avril ramenée au 29 mars : le 29 à 8 h, 14 h et 20 h ; « C'est fait » sur 8 h du 29 : 8 h
+donnée, 14 h et 20 h à donner (avant : tout le 29 disparaissait). De même 14 h donnée (8 h et 20 h
+restent), 8 h oubliée, 8 h donnée avec la case. — Raison : sans quoi la prise du départ l'emportait sur
+le report et le jour, sorti du calendrier, perdait ses doses. — Alternative écartée : aucune, c'est la
+lecture de R7. — Pour revenir dessus : `home` dans `moveReports` (`calendar-reports.ts`) et
+`arriveReports` (`reference-arrivals.ts`).
+
+## 2026-10-24 — Un report redéplacé depuis une date choisie, hors de sa grille, est sans effet (#1231, Q39)
+
+Décision de la session d'analyse du moteur, à qui Gaelle a délégué les lectures de règles (Q26, Q39
+du 24 octobre 2026 ; spec `traitements.md` R9, R10, R11). Un report dont l'ancienne arrivée est la
+date choisie d'un réglage, plus ancien que le « Modifier » qui l'a choisie, et parti d'une journée que
+la grille de cette date n'a pas, est grisé « sans effet », à fréquence gardée comme changée ; sa
+journée de départ, sans ligne, revient à renseigner. Exception : quand une dose qu'il apporte est déjà
+donnée, il a servi, il reste en vigueur et la prise garde sa journée (R4). Milo, chaque jour sans heure
+depuis le 6 mars ; le 9, la dose du 10 reportée au 21 avec « Décaler aussi les doses suivantes », le 12
+ramenée au 17 avec la case, puis « Modifier » : toutes les 2 semaines, « Prochaine dose » le 21 : rien
+le 17, le 10 mars à renseigner, puis le 21 mars et le 4 avril (avant : le 17, puis le 21 mars). Toutes
+les 6 semaines, la dose du 27 mars reportée puis ramenée au 4 avril, donnée le 28 mars, puis tous les
+mois à partir du 5 avril : le 4 avril reste donné, le 27 mars ne revient pas à renseigner. Deux
+téléphones, cas Q1 avec le réglage plus récent : le 11 à 9 h et 21 h puis le 18, le « 13 à 20 h » en
+trop (#986) disparaît. — Raison : une personne seule voyait le 17 avant la date choisie du 21. —
+Alternatives écartées : rendre sans effet tout report parti hors de la grille de la date choisie (casse
+#796 à fréquence changée) ; rendre sans effet un report dont la dose arrivée est donnée (le jour de
+départ redemanderait une dose déjà donnée). — Pour revenir dessus : retirer `outdatedByChosenDate`
+(`report-rank.ts`) et `staleBeforeChosenDate` (`reference-ranks.ts`).
+
+## 2026-10-24 — Report rendu sans effet par une date choisie : son décalage le suit, une prise d'après le « Modifier » ne le relance pas (#1231, Q41)
+
+Décision de la session d'analyse du moteur, à qui Gaelle a délégué les lectures de règles (Q41 du 24
+octobre 2026 ; spec `traitements.md` R6, R9, R10). Précise l'entrée Q39 ci-dessus. (1) Seule une prise
+écrite avant le « Modifier » de la date choisie garde le report en vigueur : la raison de Q39 est qu'il
+a servi avant d'être rendu sans effet. Milo, chaque jour sans heure depuis le 6 mars ; le 9, la dose du
+10 reportée au 21 avec la case ; le 12, redéplacée au 4 avril, puis « Modifier » : toutes les 2
+semaines, « Prochaine dose » le 21 ; le 4 avril donné ensuite est une dose de la grille : le report
+reste sans effet, le 10 mars reste à renseigner, et « Supprimer » la prise n'y change rien (de même à
+8 h et 20 h pour la dose de 20 h). La graine 210000343 ne change pas (prise du 28 mars, « Modifier » du
+5 avril). (2) Le décalage suit son report (R6, 6b du 18 octobre) : dans le cas du ticket, les 10 et 11
+mars reviennent à renseigner. (3) La ligne « Reportée au 17 » d'un report jamais redéplacé reste en
+vigueur (le 17 est montré) ; celle du carnet du ticket est grisée « sans effet ». (4) Le cas #939 à
+deux téléphones, réglage plus récent, n'est plus un résidu (#986). — Alternative écartée : toute prise
+du jour d'arrivée, quelle que soit sa date d'écriture (le report dépendrait d'un hasard de dates).
+
+## 2026-10-24 — L'instant du choix de la date d'un réglage (#1231, Q45)
+
+Décision de la session d'analyse du moteur, à qui Gaelle a délégué les lectures de règles (Q45 du 24
+octobre 2026 ; spec `traitements.md` R10). L'instant où la date d'un réglage a été choisie, contre
+lequel se jugent un report redéplacé depuis cette date (Q26, Q39, Q40, Q41), est l'ouverture du réglage,
+ou la date de sa grille si une réécriture l'a datée plus tard ; une réécriture d'heures seules ne date
+rien (invariant « heures seules » du 15 octobre). Luna, tous les 3 jours à 20 h depuis le 27 mars ; le
+1er avril, la dose du 30 mars reportée au 22 avec la case ; le 9, « Prochaine dose » le 10 ; la dose
+du 10 redéplacée au 21 avec la case ; puis 20 h 01 le même jour : rien ne change (graine 480000493,
+avant : le report devenait sans effet et les 30 mars, 2 et 5 avril revenaient à renseigner). — Alternative
+écartée : la dernière réécriture du calendrier (`updatedAt`), qu'une réécriture d'heures avance. —
+Corrigé par Q47 : pas de datation de la grille par un second « Modifier » du jour qui re-choisit une date
+sur l'ancienne grille (l'héritage de #977 et « un ou deux Modifier : la même date de grille » priment) ;
+un report d'un réglage plus ancien écrit entre les deux gestes est jugé contre l'ouverture : trou connu
+#1259, qui pose à Gaelle une colonne pour l'instant du choix.
+
+## 2026-10-25 — Clé secrète Supabase seule, sans repli sur l'ancienne clé `service_role` (#1112)
+
+Décision de Gaelle du 2026-10-25. Supabase supprime la clé historique `service_role` d'ici la fin de
+2026. Les trois fonctions (`delete-account`, `revenuecat-webhook`, `inactive-accounts`) lisent
+désormais la clé secrète « default » de `SUPABASE_SECRET_KEYS` (`sb_secret_…`), et **rien d'autre**.
+Une clé absente ou restée à l'ancienne forme (JWT `eyJ…`) fait refuser chaque demande (503
+`server-key-not-configured`), avec un message de journal qui ne cite jamais la valeur ; le préflight
+CORS de `delete-account` reçoit toujours son `204`.
+
+- Vérification après la bascule : la purge des comptes inactifs tourne une fois à blanc et l'on
+  contrôle qu'elle voit bien les comptes (réponse 200, ligne « Purge des comptes inactifs : » dans le
+  journal) ; séquence dans `docs/technical/inactive-accounts.md`.
+- Ordre imposé : la clé secrète est créée dans la console **avant** le merge et le déploiement, sinon
+  les trois fonctions refusent tout.
+- Alternative écartée : lire la clé secrète et retomber sur l'ancienne si elle manque, le temps de la
+  transition. Plus tolérant à un mauvais ordre, mais l'ancienne clé resterait lue par le code tant
+  que le repli n'est pas retiré.
+- Ancienne clé : Gaelle a décidé le 2026-10-25 de la **désactiver**, pas de la supprimer, une fois
+  les contrôles faits (réactivable au même endroit). — Alternative écartée : la supprimer, ce qui ne
+  s'annule pas.
+- Choix de bonne pratique de Claude, pas décision de Gaelle : les tests de la pile locale et leur CI
+  lisent aussi la clé secrète locale (`SUPABASE_LOCAL_SECRET_KEY`, `auth.secret_key` de
+  `supabase status`), par cohérence avec les fonctions (32 tests locaux verts avec la CLI 2.119.0). —
+  Alternative écartée : garder les clés locales historiques (décision 3 de l'étude). — Pour revenir
+  dessus : renommer `SUPABASE_LOCAL_SECRET_KEY` en `SUPABASE_LOCAL_SERVICE_ROLE_KEY` et relire
+  `auth.service_role_key`, dans les six `*.local.spec.ts`, `commandes-utiles.md` et `ci.yml`.
+
+2026-10-26 — **MémoPatte Plus : nouveaux prix, 1,99 €/mois, 12,99 €/an (offre mise en avant) ou 39,99 € à vie, même contenu.**
+Remplace les prix du 2026-09-15 (1,49 / 9,99 / 29,99). Les trois produits, l'entitlement `plus` et le contenu de Plus ne
+changent pas. — Raison : mensuel au plancher du marché, annuel en hausse sans effet attendu sur l'achat, à vie ≈ 3 ans d'annuel ; détail dans le coffre de Gaelle, `questions-analyse-moteur.md`, entrée « Prix de Plus ».
+— Alternative écartée : garder les prix du 2026-09-15. — Reste à faire hors dépôt : produits Play Console et offres RevenueCat.
+Pourcentage affiché sur l'annuel validé par Gaelle le 2026-10-26 : « ≈ 46 % » (12,99 € contre 12 × 1,99 €) remplace « ≈ 44 % ». Ligne de conditions de l'offre à vie validée le même jour : elle ajoute « Sauvegarde cloud et photos incluses tant que MémoPatte Plus existe. » (limite dite avant l'achat).
+
+## 2026-10-26 — Webhook RevenueCat : signature HMAC obligatoire, en-tête d'au moins 32 caractères (#1090, #1327)
+
+Décisions de Gaelle du 2026-10-26 (questions D1 à D4 de l'audit de #89).
+
+- **D1 — Signature HMAC obligatoire dès le déploiement.** `revenuecat-webhook` vérifie
+  `X-RevenueCat-Webhook-Signature` (`t=…,v1=…`, HMAC-SHA256 de `"<t>.<corps brut>"`, `t` à 5 minutes
+  au plus) en plus de l'en-tête `Authorization`. Tant que `REVENUECAT_WEBHOOK_SIGNING_SECRET` n'est pas
+  posé, chaque envoi reçoit `503` `webhook-not-configured`. — Raison : un en-tête `Authorization` qui
+  fuit suffirait sinon à rejouer des envois en rafale, à faire limiter les appels à RevenueCat et à
+  perdre les vrais événements à la fin des relances. — Alternative écartée : signature facultative tant
+  que le secret manque, qui retomberait sur l'en-tête seul sans que personne le voie.
+- **D2 — `REVENUECAT_WEBHOOK_AUTHORIZATION` d'au moins 32 caractères**, sinon la fonction refuse tout
+  (`503` `webhook-not-configured`, journal qui nomme la variable sans sa valeur), comme le secret du
+  cron et `ADMIN_DELETE_SECRET` ; la règle est écrite une seule fois (`longEnoughSecret`). —
+  Alternative écartée : ne rien imposer, seulement conseiller 64 caractères dans le guide.
+- **D3 — Production et bac à sable acceptés pendant le test interne** (comportement déjà codé, inchangé),
+  à revoir à la sortie. — Alternative écartée : production seule, qui priverait les testeurs de
+  sauvegarde. Remède au risque (un ancien testeur de licence jamais retiré) : retirer les testeurs à
+  la sortie.
+- **D4 — Webhook d'achat perdu : mis de côté**, rien de codé.
+- **L'en-tête ne contient pas le secret de signature (#1330, décisions de Gaelle du 2026-10-26)** :
+  un `REVENUECAT_WEBHOOK_SIGNING_SECRET` contenu dans `REVENUECAT_WEBHOOK_AUTHORIZATION` (après retrait
+  des espaces : valeur identique, `Bearer <secret>`, préfixe, suffixe ou n'importe où dans
+  l'en-tête) est écarté, chaque envoi reçoit `503` `webhook-not-configured`, et le journal nomme les
+  deux variables sans leurs valeurs. — Raison : sinon un en-tête qui fuit suffit à forger des
+  signatures, ce qui annule D1. — Alternative écartée : refuser la seule égalité, qui laissait
+  passer `Bearer <secret>`.
+- **Le secret de signature ne contient pas tout l'en-tête (#1335, décision de Gaelle du 2026-10-28)** :
+  le cas inverse est refusé de la même façon, dans la même règle (`webhookSettingsFrom`) : un
+  `REVENUECAT_WEBHOOK_SIGNING_SECRET` qui contient tout `REVENUECAT_WEBHOOK_AUTHORIZATION` (après
+  retrait des espaces, par exemple l'en-tête suivi d'un caractère) est écarté, `503`
+  `webhook-not-configured`, journal sans les valeurs. Un en-tête absent ne déclenche pas ce refus. —
+  Raison : si l'en-tête fuit, il ne manquerait que la fin du secret pour forger des signatures. —
+  Alternative écartée : garder la règle de #1330 seule, le secret étant généré par RevenueCat (risque
+  faible, mais fabricable exprès).
+- **Comparaison sans tenir compte de la casse, dans les deux sens (#1335, décision de Gaelle du
+  2026-10-28)** : `Bearer ABC…` contient `abc…`, et un secret `ABC…x` contient l'en-tête `abc…`. —
+  Raison (analyse de la relecture) : un secret recopié dans une autre casse (un hexadécimal tout en
+  majuscules, par exemple) se retrouve en quelques essais depuis l'en-tête qui fuit. — Alternative
+  écartée : comparaison sensible à la casse, qui laissait passer un secret recopié dans l'autre
+  casse. Le recouvrement partiel (quelques caractères communs) n'est pas traité ici : ticket d'après
+  la sortie.
+- Choix de lecture de Claude, d'après la documentation de RevenueCat lue le 2026-10-26 (« Rotate
+  secret » invalide l'ancien secret aussitôt ; un seul `v1` documenté) : l'en-tête doit porter
+  exactement un `t` et un `v1`, en minuscules, dans un ordre quelconque ; deux `v1`, un champ inconnu
+  ou des espaces sont refusés. — Alternative écartée : accepter plusieurs `v1` pour une rotation
+  progressive que RevenueCat ne fait pas. — Pour revenir dessus : `signatureIn` dans
+  `supabase/functions/revenuecat-webhook/webhook-signature.ts` et ses tests.
+
+2026-10-26 — Build release : pas de `debugSymbolLevel`, R8 laissé désactivé,
+les deux avertissements de la Play Console acceptés (#1340). — `debugSymbolLevel`
+n'a aucun effet mesuré (libs natives déjà strippées, AAB identique à 4 octets
+près) et exigerait le NDK pour tout `bundleRelease`, que la CI (`assembleDebug`)
+ne verrait pas casser ; R8 risquerait de casser les plugins Capacitor, la
+WebView, SQLCipher et RevenueCat sans test complet sur appareil. — Pour revenir
+dessus : activer R8 avec règles de conservation et test complet sur appareil
+(ticket à part).
+
+2026-10-28 — R8 activé en release (#1342). — `minifyEnabled` et
+`shrinkResources` passent à `true` sur la variante `release` seule, sans règle
+maison : Capacitor, SQLCipher, RevenueCat, Credential Manager et Google Sign-In
+livrent leurs règles de conservation, vérifiées dans la configuration fusionnée.
+Le `mapping.txt` est embarqué dans l'AAB, d'où l'avertissement de désobscurcissement
+de la Play Console en moins. Décision de la session d'analyse du moteur (Q75) :
+activer maintenant pour que le prochain build du test interne Play porte R8 et
+que l'achat sandbox, la connexion Google, « Restaurer mes achats », le tir réel
+d'une notification, l'export Share / FileOpener, le redémarrage du téléphone et
+Android 10 / 11 y soient joués. Joué sur l'émulateur : démarrage, import, Carnet,
+écritures, programmation des rappels, chargement des plugins ; ni achat ni
+connexion Google. — Alternative écartée : attendre après la mise en production
+(R8 serait alors activé sur une app publiée sans test). — Pour revenir dessus :
+remettre `minifyEnabled false` et retirer `shrinkResources` en un commit ; à
+faire si l'achat de test échoue. Complète l'entrée du 2026-10-26 (#1340) ; #1342
+reste ouvert jusqu'au retour de Gaelle sur l'achat.
+
+## 2026-10-26 — Paramètres › Sauvegarde pendant une restauration choisie (#1321)
+
+Décision d'affichage de bonne pratique, prise par Claude en autonomie (cohérence avec Q54 et Q62).
+
+- Pendant la restauration, la rubrique affiche la carte de progression de « Restaurer mon carnet »
+  (« Restauration de ton carnet », « 120 éléments sur 348 »), puis « Exporter une copie » et
+  « Effacer les données de ce téléphone ». Pendant le nouveau contrôle qui suit un « Remplacer »
+  abandonné, et entre la fin de la restauration et la lecture de la sauvegarde devenue active,
+  seuls « Exporter une copie » et « Effacer les données » restent, sans bloc d'état. L'écran sans
+  sauvegarde cloud ne revient plus pendant ces étapes. — Raison : Q54 et Q62 ne montrent jamais cet
+  écran à une personne dont la sauvegarde cloud est en cours de restauration ; aucun texte nouveau.
+- Alternative écartée : garder le bloc « En attente de réseau » pendant la restauration en cours,
+  qui dirait une attente alors que les données arrivent.
+- Pour revenir dessus : `use-restore-pending.ts` choisit ce qui s'affiche ; `use-backup-status.ts`
+  relit la sauvegarde à la fin d'une restauration.
+
+## 2026-10-27 — Carnet : traitements en cours en premier, terminés en dernier
+
+Premier retour d'une utilisatrice, décision de Gaelle : les traitements sont plus utilisés que les vaccins, ils passent donc en premier.
+
+- Sur le Carnet d'un animal, l'ordre est : traitements en cours, vaccins, poids, traitements terminés. Le bloc « Traitements terminés » garde son aspect (grisé, replié, avec son compteur) et passe tout en bas. Exemple (Milo) : Panacur, Drontal, Bravecto, puis CHPPi et Rage, puis la courbe de poids, puis « Traitements terminés 1 ».
+- Alternatives écartées : traitements en cours et terminés groupés au-dessus des vaccins (les vaccins descendent trop quand il y a beaucoup de terminés) ; ordre inchangé.
+- À l'accueil, « À faire » reste trié par urgence : en retard (le plus ancien d'abord), puis aujourd'hui, puis à venir dans les 30 jours ; à égalité, l'heure, puis le nom.
+- Ne change pas ici : le PDF et l'export CSV, alignés ensuite (voir « PDF et export CSV dans l'ordre du Carnet », 2026-10-28, #1385) ; les captures du site et de la FAQ, qui montrent peut-être l'ancien ordre.
+- Pour revenir dessus : l'ordre des sections est dans `CarnetView.vue` ; le bloc terminé est `FinishedTreatmentsSection.vue`, alimenté par l'événement `finished` de `TreatmentsSection`.
+
+## 2026-10-28 — PDF et export CSV dans l'ordre du Carnet (#1385)
+
+- Gaelle : « c'est lourd en travail ? si non fais-le, mets-le dans le même ordre ». Le PDF range ses sections traitements, vaccins, poids ; les fichiers du CSV suivent traitements, périodes, prises, vaccins, injections, poids.
+- Les traitements terminés ont leur propre section du PDF, comme dans le Carnet : ordre Traitements (en cours), Vaccins, Poids, Traitements terminés. Titre « Traitements terminés » / « Finished treatments », même mot que le Carnet ; section vide = pas de section. Un traitement terminé n'apparaît qu'une fois, la règle « terminé » est celle du Carnet. — Décision de Gaelle, 2026-10-28 (remplace la première version, où ils restaient dans « Traitements »). Le CSV ne change pas.
+- Pour revenir dessus : l'ordre est dans `render-carnet-pdf.ts` et `export-csv.ts` ; la règle « terminé » dans `shared/domain/treatment-finished.ts`.
+
+## 2026-10-28 — Paramètres › Sauvegarde : « En pause » dure 12 mois après la fin de Plus (#1201)
+
+Décision de la session d'analyse du moteur (Q73), pour appliquer la planche V21 quinquies telle que la spec Données la décrit (DO-12, PL-20).
+
+- Après la fin de Plus, Paramètres › Sauvegarde montre « Ta sauvegarde cloud est en pause » et « Ta dernière sauvegarde est conservée jusqu'au … » pendant 12 mois, puis redevient la rubrique d'un gratuit. Exemple : Plus mensuel fini le 14 septembre 2026, la phrase dit « 14 sept. 2027 » ; le 15 septembre 2027, l'écran est celui d'un gratuit. La date est le même jour 12 mois plus tard (le 29 février 2028 donne le 28 février 2029) ; si la fin de Plus est inconnue, seule cette phrase disparaît.
+- Le souvenir de 30 jours de l'écran Plus ne change pas : la fin de Plus est gardée à part, dans une préférence locale, pendant 12 mois. Aucune colonne, aucune migration, aucune lecture du serveur.
+- Un autre téléphone qui n'a jamais vu l'abonnement montre la rubrique d'un gratuit : accepté.
+- Alternatives écartées : lire `plus_entitlements.expires_at` côté serveur (une lecture de plus, rien hors ligne) ; prolonger le souvenir de 30 jours à 12 mois (change la bannière de l'écran Plus, hors sujet).
+- Pour revenir dessus : `plus-pause.ts` (durée et calcul), `plus-pause-storage.ts` (préférence locale) et `BackupSettingsView.vue`.
+
+## 2026-10-28 — Session de connexion dans le Keystore Android, base du carnet non chiffrée (#1402, PR #1404)
+
+- La session de connexion (jeton, clés PKCE, utilisateur avec son e-mail) est rangée dans le Keystore d'Android par `@aparajita/capacitor-secure-storage` 8.0.1 (AES-GCM, clé de 128 bits). La base SQLite du carnet reste **non chiffrée** ; le registre des traitements (#88) le dit tel quel. — Raison (Gaelle) : « si les données de santé des animaux ne sont peut-être pas critiques, on ne chiffre pas, mais il faut a minima protéger les données sensibles (e-mail, mot de passe) ». La base ne contient ni jeton ni e-mail (analyse). — Alternative écartée : chiffrer toute la base (gros chantier, risque de blocage à l'ouverture, gain faible).
+- Pour revenir dessus : le stockage de session de `core/supabase/` et le registre des traitements (#88).
+
+## 2026-10-28 — Coffre illisible : déconnexion forcée, sans copie en clair (#1402, PR #1404, Q80)
+
+- Si le coffre est illisible en lecture : la copie en clair est effacée, l'entrée du coffre retirée, la connexion fermée avec le toast « Connexion fermée : … », et Paramètres › Sauvegarde montre la carte « Reconnecte-toi… ». Exemple : après une restauration Android qui perd les clés du Keystore, le compte de Luna et Milo est déconnecté au lancement, le carnet du téléphone reste intact.
+- Pas de toast sans compte Plus enregistré. Pas de carte pour un compte sans abonnement actif : décision de l'analyse du moteur (Q80), ticket #1410, après la sortie.
+- Décision de Gaelle : option 2 (déconnexion et avertissement). — Raison (analyse) : la copie en clair annulerait le gain du coffre. — Alternative écartée : garder la copie en clair pour survivre à une panne passagère.
+- Pour revenir dessus : le stockage de session de `core/supabase/`, #1402 et #1410.
+
+## 2026-10-28 — Connexion sur un téléphone qui a déjà un carnet : avertir avant, exporter avant de remplacer (PR #1406, #1414, Q79, Q82)
+
+- Un avertissement précède toute connexion quand le téléphone a déjà un carnet (cinq chemins de connexion, PR #1406). « Exporter une copie » est proposée avant « Remplacer » (le bouton reste rouge). Une deuxième confirmation précède l'envoi du carnet du téléphone dans un compte qui n'a pas de sauvegarde, posée même avant que Plus soit actif (Q79, Q82, PR #1414 ; décisions de l'analyse du moteur pour Q82). L'envoi se limite aux lignes vivantes.
+- Reporté après la sortie : carnet mis de côté, ou refus de la connexion (#1408). Le mode sans compte reste. PL-11, PL-15 et PL-16 sont inchangées.
+- Alternative écartée : connexion sans avertissement, qui laisserait remplacer ou envoyer un carnet sans que la personne le sache.
+- Pour revenir dessus : `auth/logic/existing-data-warning.ts`, `account-backup.service` et #1408.
+
+## 2026-10-28 — Copie de la base avant migration (#1115, #1413, #1218) : aucune copie sur GitHub
+
+- Option C, choisie par Gaelle (Q81) : aucune copie de la base dans GitHub. À la mise en vente de Plus : Supabase Pro (#1413, sauvegardes quotidiennes gardées 7 jours, UE), et avant une migration à risque, copie manuelle par Gaelle vers un disque chiffré.
+- Raison (analyse) : sur un dépôt public, un artefact est téléchargeable par tout compte GitHub connecté ; un dépôt privé garde l'historique Git, et une suppression n'y est pas garantie sans le support GitHub ; GitHub deviendrait un sous-traitant hors UE pour un gain nul face à Supabase Pro.
+- Alternatives écartées : un artefact de la CI avant chaque migration ; un dépôt privé.
+- La phrase publiée au lancement (#1218) : « Nos copies de sécurité techniques, chiffrées […], sont renouvelées sous 7 jours ».
+- Pour revenir dessus : #1115 (fermé, non retenu ; branche `chore/dump-avant-migration-1115` non mergée) et #1413.
+
+## 2026-10-28 — Le nouveau rythme compte depuis la dernière prise réelle (#1373, Q76)
+
+- Règle décidée par l'analyse du moteur, par délégation (Q76) : le 4 (le nouveau rythme part de la dernière prise réelle). Gaelle : à livrer en priorité dès la sortie. La première version garde le 6.
+- Pour revenir dessus : #1373.
+
+## 2026-10-28 — Données envoyées à RevenueCat et avec Plus : déclarées à la politique (#1218)
+
+- L'identifiant RevenueCat part dès l'ouverture de l'écran Plus : déclaré tel quel. Gaelle : ok. — Raison (analyse) : pratique courante. Le nom, l'identifiant et la date d'installation de l'appareil sont synchronisés avec Plus : à ajouter à la politique de confidentialité (#1218).
+- Pour revenir dessus : #1218 et la politique de confidentialité du site.
+
+## 2026-10-28 — Ménage des photos du cloud à la connexion (#1355, option C)
+
+- Livré (#1355) : à la connexion, avec Plus actif, un fichier de plus de 7 jours est effacé du cloud si aucune fiche ne l'utilise, du cloud comme du téléphone, supprimée comprise, et si aucune fiche n'attend d'être envoyée. L'effacement est irréversible. Remplace la décision du 23 octobre (« Photos cloud : ménage par la file, délai de grâce de 7 jours ») et revient sur l'alternative écartée ce jour-là (lister le dossier cloud), l'âge de 7 jours écartant la course. La file `animal_photo` et son délai restent. Exemple : une photo de Milo remplacée il y a 10 jours est effacée à la prochaine connexion.
+- Quand : après le contrôle de la sauvegarde d'un carnet déjà lié au compte, au plus une fois par lancement et une fois par jour, avec Plus actif et la synchro en marche (même garde que la synchro : ni pause, ni abonnement échu, ni sans compte).
+- Ce qui est effacé : un fichier du dossier du compte, nommé comme une photo du carnet, qu'aucune fiche d'animal ne porte (du cloud comme du téléphone, supprimée comprise, car elle peut revenir), qui n'est pas en file, et dont la dernière écriture sur le serveur date d'au moins 7 jours. Au plus 20 par passage, les plus anciens d'abord.
+- Ce qui arrête tout : une fiche d'animal du téléphone qui attend d'être envoyée (avant ou après les lectures), une lecture qui échoue (file, fiches du téléphone, fiches du cloud, dossier), un cloud qui ne rend aucune fiche (une lecture sans session revient vide, sans erreur), un effacement qui échoue, un changement de compte ou la fin de Plus pendant le passage.
+- L'âge se mesure sur les dates du serveur, jamais sur l'horloge du téléphone : « maintenant » est la date la plus récente écrite par le serveur et lue pendant le passage. Une photo qu'un autre appareil vient d'envoyer, sa fiche pas encore synchronisée, a moins de 7 jours et reste. Sans écriture récente du compte sur le serveur, l'âge est sous-estimé et le ménage attend, jamais l'inverse.
+- Alternatives écartées : B (garder les demandes après la déconnexion), A (effacer à la déconnexion), ne rien changer.
+- Pour revenir dessus : `core/sync/service/cloud-photo-sweep.ts` (règles, plafond, espacement), son déclenchement dans `core/sync/service/account-sync.ts`, #1355 et l'entrée du 23 octobre.
+
+## 2026-10-28 — Webhook RevenueCat : recouvrement partiel entre secret et en-tête (#1412)
+
+- Le recouvrement partiel (caractères communs) entre le secret de signature et l'en-tête est traité après la sortie, #1412, avec un seuil de 16 caractères. Il s'ajoute à la comparaison sans casse, en-tête sans `Bearer `, dans la même fonction `signingSecretApartFrom` ; relecteur moteur obligatoire. Complète les entrées du 2026-10-26 (#1330, #1335).
+- Pour revenir dessus : `signingSecretApartFrom` dans `supabase/functions/revenuecat-webhook/` et #1412.
+
+## 2026-10-28 — Test fermé Play : compte organisation, testeurs saisis à la main
+
+- Le test fermé se fait avec le compte organisation. Les adresses des testeurs sont saisies à la main dans une liste d'e-mails de la Play Console ; pas de Google Group.
+- Pour revenir dessus : la piste de test fermé de la Play Console.
+
+## 2026-10-29 — Journaux des fonctions serveur : le détail d'erreur est gardé
+
+- Le webhook RevenueCat et la suppression de compte écrivent dans leurs journaux le message, le code, le détail et l'indice d'une erreur. Ils peuvent citer l'identifiant de compte et l'état de l'abonnement, jamais une adresse e-mail ni une donnée de carnet ; conservés 7 jours en Pro. Nuance consignée dans `docs/technical/conformite-play-store-rgpd.md` (§2.3).
+- Raison : sans le détail, la cause d'un 500 en production reste introuvable (le journal disait « [object Object] » le 29 octobre).
+- Alternative écartée : ne pas écrire le détail, plus sûr mais le plus souvent sans information utile.
+- Pour revenir dessus : `supabase/functions/_shared/readable-error.ts` (liste des champs gardés), #1444.
+
+## 2026-11-22 — Le keep-alive Supabase tourne deux fois par jour
+
+- Le workflow appelle `public.keep_alive()` tous les jours à 6 h et 18 h UTC (au lieu du lundi et du jeudi), affiche l'identifiant du projet visé et échoue si la réponse n'est pas `1`.
+- Raison : le 22 novembre, Supabase a annoncé la pause du projet malgré des pings réussis sur le bon projet les 16 et 19 novembre ; sa documentation attend « quelques requêtes par jour ».
+- Alternative écartée : une écriture dans une table dédiée, plus sûre selon des retours de la communauté mais qui ajoute une table exposée à `anon` ; à reprendre si l'avertissement revient.
+- Pour revenir dessus : `.github/workflows/supabase-keep-alive.yml`.
+
+## 2026-11-27 — La sortie publique se fait avec Plus en vente
+
+- MémoPatte sort en 1.0.0 avec MémoPatte Plus en vente le même jour. Le test fermé (0.1.140 depuis le 3 novembre) n'a remonté aucun retour : il est jugé concluant.
+- Raison : l'achat, le webhook et la sauvegarde ont été testés de bout en bout ; la fiche Play annonce déjà Plus.
+- Alternative écartée : sortir la version gratuite d'abord, puis Plus. Le jour J aurait été moins chargé, mais il aurait fallu un écran Plus « bientôt » à écrire puis à retirer.
+- Conséquences avant le jour J : Supabase en offre Pro (#1413), purge des comptes inactifs mise en route à blanc (#1280). Le jour J : achats de test purgés et webhook en Production seule (#1432), site au présent (#1218).
+- Pour revenir dessus : rien n'est publié tant que le build de la 1.0.0 n'est pas envoyé en production.

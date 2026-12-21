@@ -5,6 +5,541 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [1.0.0](https://github.com/GaelleBriet/memo-patte-vue/compare/memo-patte-v0.1.142...memo-patte-v1.0.0) (2026-12-21)
+
+
+### 🔧 Divers
+
+* sortie publique en 1.0.0 ([736d47b](https://github.com/GaelleBriet/memo-patte-vue/commit/736d47b13abaa624b984ad608ecf17039f95c757))
+
+## [0.1.142](https://github.com/GaelleBriet/memo-patte-vue/compare/memo-patte-v0.1.141...memo-patte-v0.1.142) (2026-11-22)
+
+
+### 🐛 Corrections
+
+* **ci:** keep-alive Supabase deux fois par jour ([d8db2b2](https://github.com/GaelleBriet/memo-patte-vue/commit/d8db2b2e8b889c8470ad52d3da3932bf498b4b7e))
+* **ci:** keep-alive Supabase quotidien et vérifié ([771bc28](https://github.com/GaelleBriet/memo-patte-vue/commit/771bc289f7971787237667e5dff93fca8ef81fad))
+* **ci:** le keep-alive affiche la cause d'un échec ([93622e4](https://github.com/GaelleBriet/memo-patte-vue/commit/93622e4ccc818615f86e77e11bad341d8e5549f5))
+* **ci:** le keep-alive affiche le projet visé et vérifie la réponse ([f961e5f](https://github.com/GaelleBriet/memo-patte-vue/commit/f961e5f42c9e17c143a6c93d2dae78ea47ec2a9a))
+
+## [0.1.141](https://github.com/GaelleBriet/memo-patte-vue/compare/memo-patte-v0.1.140...memo-patte-v0.1.141) (2026-11-03)
+
+
+### 🐛 Corrections
+
+* **plus:** afficher la date de l'abonnement Google Play avec un droit offert à vie ([e005678](https://github.com/GaelleBriet/memo-patte-vue/commit/e005678e94b9f419a89806c9748edbc4271e3158))
+* **plus:** date et formule de l'abonnement Google Play à côté d'un Plus offert ([cfd9986](https://github.com/GaelleBriet/memo-patte-vue/commit/cfd9986128474b175408c67d2b8378b058289afd))
+* **plus:** lire la formule de l'abonnement Google Play dans son plan de base ([ba6ccbb](https://github.com/GaelleBriet/memo-patte-vue/commit/ba6ccbbc8842b88a575b485e95251e45329c7a7a)), closes [#1440](https://github.com/GaelleBriet/memo-patte-vue/issues/1440)
+* **plus:** lire la vraie date de fin d'un abonnement échu ([588df71](https://github.com/GaelleBriet/memo-patte-vue/commit/588df7161a211528fd14d01991f3b43e9db18fd8))
+* **plus:** lire la vraie date de fin du droit échu dans RevenueCat ([379c5aa](https://github.com/GaelleBriet/memo-patte-vue/commit/379c5aa5b8304daacb352cb1daa46debeb10d993)), closes [#1435](https://github.com/GaelleBriet/memo-patte-vue/issues/1435)
+* **supabase:** effacer une sauvegarde à la demande sans droit de table pour la clé serveur ([cf90ace](https://github.com/GaelleBriet/memo-patte-vue/commit/cf90ace68e83a9ce58e44542be90dff20dc3a6f1))
+* **supabase:** effacer une sauvegarde sans droit de table pour service_role ([b37a35f](https://github.com/GaelleBriet/memo-patte-vue/commit/b37a35f5b0dfe3cbec0abc4074c0b6fd51b11dc6)), closes [#1447](https://github.com/GaelleBriet/memo-patte-vue/issues/1447)
+* **supabase:** faire échouer un effacement de sauvegarde incomplet ([88dd403](https://github.com/GaelleBriet/memo-patte-vue/commit/88dd40390961bc8a8523b87b8e813712cf3b1fd7)), closes [#1447](https://github.com/GaelleBriet/memo-patte-vue/issues/1447)
+* **supabase:** retirer TRIGGER et TRUNCATE sur la sauvegarde cloud ([09eb29e](https://github.com/GaelleBriet/memo-patte-vue/commit/09eb29e63fda1276b6236b8f0100a5f9e2ced26e)), closes [#1447](https://github.com/GaelleBriet/memo-patte-vue/issues/1447) [#1460](https://github.com/GaelleBriet/memo-patte-vue/issues/1460)
+* **synchro:** aucune lecture ni écriture du carnet sans session d'utilisateur ([387684b](https://github.com/GaelleBriet/memo-patte-vue/commit/387684b101252a19c2fdbf86ad570733b534da1d)), closes [#1450](https://github.com/GaelleBriet/memo-patte-vue/issues/1450)
+* **synchro:** ne jamais lire la sauvegarde sans session d'utilisateur ([e5a2a6d](https://github.com/GaelleBriet/memo-patte-vue/commit/e5a2a6db19fa592da27249bfbea8555c6436cce0))
+* **synchro:** nommer « sans session » une requête refusée faute de session dans les journaux ([9632eb6](https://github.com/GaelleBriet/memo-patte-vue/commit/9632eb672bd47ae75c74b767846385dc4d987e48)), closes [#1450](https://github.com/GaelleBriet/memo-patte-vue/issues/1450)
+
+## [0.1.140](https://github.com/GaelleBriet/memo-patte-vue/compare/memo-patte-v0.1.139...memo-patte-v0.1.140) (2026-10-29)
+
+
+### 🐛 Corrections
+
+* **plus:** couper le réessai quand le statut n'est plus échu ([c36ae49](https://github.com/GaelleBriet/memo-patte-vue/commit/c36ae49be2f27574e736b23dd7ae9800314bb1ad))
+* **plus:** pas de réessai armé après l'arrêt pendant la relecture de l'échéance ([62928d1](https://github.com/GaelleBriet/memo-patte-vue/commit/62928d14e4e3296356f742c10032a0ed6dfd86bc))
+* **plus:** relire le statut Plus juste après l'échéance, app restée ouverte ([24f0508](https://github.com/GaelleBriet/memo-patte-vue/commit/24f0508a14821d6b126d8840326739b39d0f3e0a))
+* **plus:** relire le statut Plus juste après l'échéance, app restée ouverte ([9028934](https://github.com/GaelleBriet/memo-patte-vue/commit/9028934c9f223ba2b78f7e07200ecb26e1331fcd))
+* **supabase:** droits explicites de service_role sur plus_entitlements ([b2c14ed](https://github.com/GaelleBriet/memo-patte-vue/commit/b2c14ed55eb2d77af98040a4e880a5f3ad4773c8))
+* **supabase:** droits explicites de service_role sur plus_entitlements ([b3e1ef8](https://github.com/GaelleBriet/memo-patte-vue/commit/b3e1ef8ddec83571c1589d8671426d3f1149aa63))
+* **supabase:** journaliser lisiblement les erreurs du webhook RevenueCat ([82f691f](https://github.com/GaelleBriet/memo-patte-vue/commit/82f691fe7d2117dd094976e02137203aa3a79ddd))
+* **supabase:** journaliser lisiblement les erreurs du webhook RevenueCat ([e48d360](https://github.com/GaelleBriet/memo-patte-vue/commit/e48d3604821f595e122e5885dd3bae590ed42ec2))
+* **supabase:** rendre lisible un objet d'erreur sans prototype ([bbd07a4](https://github.com/GaelleBriet/memo-patte-vue/commit/bbd07a44a1fd8503858c203a9fbe47a9d6cc1398))
+* **synchro:** arrêter l'envoi et le cycle à la première requête sans réponse ([e4ee4ce](https://github.com/GaelleBriet/memo-patte-vue/commit/e4ee4cece6b098b862bd311d67c1b3b4ddf6d364))
+* **synchro:** délai maximal de 30 s pour les requêtes de lignes et d'Auth ([335486b](https://github.com/GaelleBriet/memo-patte-vue/commit/335486b1abb8c496bb05dd4e58b7bfc2e84ba26c))
+* **synchro:** journaliser chaque cycle de synchro en échec ([7ed0fc4](https://github.com/GaelleBriet/memo-patte-vue/commit/7ed0fc43cf1eba1a45560d9277a984ff60fff124))
+* **synchro:** journaliser un délai dépassé ou une coupure réseau par leur nom ([fe9f607](https://github.com/GaelleBriet/memo-patte-vue/commit/fe9f6072b6e89678808b54b9ad6c7035b40a9829))
+* **synchro:** réessai rapproché après l'activation de Plus et au retour ([253bc96](https://github.com/GaelleBriet/memo-patte-vue/commit/253bc96f4daa47bc2ca906f025bcaf4985e5f31b))
+* **synchro:** réessai rapproché après le rachat de Plus, requêtes bornées, échecs journalisés ([084a08c](https://github.com/GaelleBriet/memo-patte-vue/commit/084a08c0c2fb3ec82185f5b3ba98b103f92ba090))
+* **synchro:** une lecture sans réponse expire en 30 s, sans réessai de postgrest-js ([91eef8b](https://github.com/GaelleBriet/memo-patte-vue/commit/91eef8b79f3c9693c2b9edb5e2f2915d984cf600))
+
+## [0.1.139](https://github.com/GaelleBriet/memo-patte-vue/compare/memo-patte-v0.1.138...memo-patte-v0.1.139) (2026-10-28)
+
+
+### 🐛 Corrections
+
+* **android:** garder les ressources Google Play Billing face à shrinkResources ([ab209da](https://github.com/GaelleBriet/memo-patte-vue/commit/ab209da5822f04ccb92deffe64c0d5c97520245e))
+* **android:** garder les ressources Google Play Billing face à shrinkResources ([3125615](https://github.com/GaelleBriet/memo-patte-vue/commit/3125615d4b011ce711c98b0807d2a5d60cc7b41a))
+* **android:** nom unique pour le fichier keep des ressources Billing ([7d2e128](https://github.com/GaelleBriet/memo-patte-vue/commit/7d2e1284860ec246aea38e92e10e30285b1ebba1))
+
+## [0.1.138](https://github.com/GaelleBriet/memo-patte-vue/compare/memo-patte-v0.1.137...memo-patte-v0.1.138) (2026-10-28)
+
+
+### ✨ Fonctionnalités
+
+* **auth:** adapter la phrase de suppression du compte à l'achat Plus ([19aa351](https://github.com/GaelleBriet/memo-patte-vue/commit/19aa3517fe929cc7c00602c865099e74992f120e))
+* **plus:** afficher un droit Plus offert, sans lien Google Play ([f089e03](https://github.com/GaelleBriet/memo-patte-vue/commit/f089e03e819e4016064c11fe752017a6dd97927b))
+* **plus:** dire « Plus offert — terminé » et taire Google Play après un droit offert ([a2b0d4e](https://github.com/GaelleBriet/memo-patte-vue/commit/a2b0d4e10e15d4825b2edb22080eed3edbd3b86b))
+* **purchase:** afficher un droit Plus offert sans lien Google Play ([dc98e49](https://github.com/GaelleBriet/memo-patte-vue/commit/dc98e49f69414034518df3fc2fa19fc9e492b54a))
+* **sync:** lancer le ménage des photos du cloud à la connexion d'un carnet lié ([2dadfd7](https://github.com/GaelleBriet/memo-patte-vue/commit/2dadfd78f7cd98502451e3e1c34e17b47d6bd497))
+* **sync:** lister le dossier cloud des photos du compte, page par page ([eb2c335](https://github.com/GaelleBriet/memo-patte-vue/commit/eb2c3357b9b35bb1826da0da3bcc18aba7b47d5a))
+* **sync:** lister les photos que garde une ligne d'animal, supprimé compris ([2b842ca](https://github.com/GaelleBriet/memo-patte-vue/commit/2b842cadb81bbccc429dc1748fd7713e50154ab1))
+* **sync:** ménage des photos du cloud qu'aucune fiche ne porte depuis 7 jours ([1989ac6](https://github.com/GaelleBriet/memo-patte-vue/commit/1989ac6fc6c9f49b2495f9e58b6b67c9c591a7ea))
+
+
+### 🐛 Corrections
+
+* **pdf:** décalage « · sans effet » et fin de période lus comme la fiche ([1918b4d](https://github.com/GaelleBriet/memo-patte-vue/commit/1918b4ddfc4e36f33e86719e83409eb6a683ee32))
+* **pdf:** décalage « · sans effet » et fin de période lus comme la fiche ([48bbfc3](https://github.com/GaelleBriet/memo-patte-vue/commit/48bbfc3e8c3570c56e4876dc87d59ad1882326fc))
+* **plus:** plus de lien « Gérer mon abonnement » pour un achat à vie ([7f2555c](https://github.com/GaelleBriet/memo-patte-vue/commit/7f2555c3e627eae9a6d77665a9ebb10321060c5f))
+* **purchase:** la fin de Plus constatée app ouverte reprend l'échéance passée ([c7c6ed7](https://github.com/GaelleBriet/memo-patte-vue/commit/c7c6ed7941a3d9cd940ab6d8cce77b452beebd4c))
+* **purchase:** la fin de Plus constatée app ouverte reprend l'échéance passée ([0084b8d](https://github.com/GaelleBriet/memo-patte-vue/commit/0084b8d5dca8e38631d4edeaf39fe35977080c16))
+* **purchase:** relire le statut Plus au retour du réseau, app restée ouverte ([f6b54f5](https://github.com/GaelleBriet/memo-patte-vue/commit/f6b54f56e57607d3a2a71dd5db1ae25fff3f4697))
+* **purchase:** un abonnement Google Play en cours l'emporte sur un droit offert ([6417f60](https://github.com/GaelleBriet/memo-patte-vue/commit/6417f6078e25c197d04b793407f50374ad5d87c8))
+* **sync:** aucun ménage des photos quand le cloud ne rend aucune fiche ([55c94a7](https://github.com/GaelleBriet/memo-patte-vue/commit/55c94a714aa0bd53dbc87390d3d87868bde9bd97))
+* **sync:** aucune reprise de restauration tant qu'une reconnexion est demandée ([5ca7101](https://github.com/GaelleBriet/memo-patte-vue/commit/5ca7101dd4d3876bf5325c19196fa6c121e70613))
+* **sync:** aucune reprise de restauration tant que la session est expirée ([f55de88](https://github.com/GaelleBriet/memo-patte-vue/commit/f55de88d815fb4955b0393d1d28cd154309cbfc7))
+* **sync:** lancer un cycle de synchro dès que Plus passe à actif ([af6e1f4](https://github.com/GaelleBriet/memo-patte-vue/commit/af6e1f48894e1f29d232477fb9d8a3506d30039b))
+* **sync:** ménage des photos du cloud orphelines à la connexion ([e365a57](https://github.com/GaelleBriet/memo-patte-vue/commit/e365a5747fc2c88a6290e6941a1ec1444bedcb28))
+* **sync:** seule une session expirée retient la reprise de la restauration ([300e50f](https://github.com/GaelleBriet/memo-patte-vue/commit/300e50f204137a88ba4f912fd5588ee3b5d60e1e))
+* **sync:** synchro dès que Plus devient actif, statut relu au retour du réseau ([4c69eef](https://github.com/GaelleBriet/memo-patte-vue/commit/4c69eefe5041a66a48ffcc28e71f04090f2119f0))
+* **traitements:** la suppression d'un traitement et son « Annuler » passent par la file ([aadf67c](https://github.com/GaelleBriet/memo-patte-vue/commit/aadf67cce0e3778a6a526c272b5dcdc7008d66b1))
+* **traitements:** la suppression d'un traitement et son « Annuler » passent par la file ([c9e866f](https://github.com/GaelleBriet/memo-patte-vue/commit/c9e866f64670e0020347b35cf615c3f2bc19ae3e))
+* **traitements:** le toast d'un décalage supprimé dit la reprise des doses suivantes ([4b3b511](https://github.com/GaelleBriet/memo-patte-vue/commit/4b3b51177d4cce308d1bbb12fa752f455132399a))
+* **traitements:** texte du toast après suppression d'un décalage ([1eb7627](https://github.com/GaelleBriet/memo-patte-vue/commit/1eb7627a49c38754d078a0dfde844e592e2fe58b))
+* **treatments:** la fin affichée d'une période ne dépasse ni son arrêt ni sa fin ([144520e](https://github.com/GaelleBriet/memo-patte-vue/commit/144520e82283e2a22f7637088e6b890ac54e042d))
+
+## [0.1.137](https://github.com/GaelleBriet/memo-patte-vue/compare/memo-patte-v0.1.136...memo-patte-v0.1.137) (2026-10-28)
+
+
+### ✨ Fonctionnalités
+
+* **auth:** avertir avant la connexion quand le téléphone a déjà un carnet ([f81e4b2](https://github.com/GaelleBriet/memo-patte-vue/commit/f81e4b2621ab7dfe831ae824240f61754155f629))
+* **auth:** avertir avant la connexion quand le téléphone a déjà un carnet ([b109e36](https://github.com/GaelleBriet/memo-patte-vue/commit/b109e360390ff7b44aa9f6ac5889a2a7b76db797))
+* **auth:** avertir quand la session est illisible, toast et carte de sauvegarde ([bc4e7e4](https://github.com/GaelleBriet/memo-patte-vue/commit/bc4e7e45a9d23e08b215a55c88771490e8df0a68))
+* **auth:** demander l'envoi du carnet du téléphone dans un compte sans sauvegarde ([c764465](https://github.com/GaelleBriet/memo-patte-vue/commit/c764465aecf54c581d674750bbfa97c671bcdbe3))
+* **auth:** demander l'envoi du carnet du téléphone dans un compte sans sauvegarde ([da23b37](https://github.com/GaelleBriet/memo-patte-vue/commit/da23b37940695678cdc0094dc94f8824473d5fd5))
+* **auth:** session de connexion dans le Keystore Android ([07fecdc](https://github.com/GaelleBriet/memo-patte-vue/commit/07fecdc8c3531d11a8b724cf80b7ca0da221fb7c))
+* **auth:** session Supabase dans le Keystore Android, migration depuis le clair ([ec496ad](https://github.com/GaelleBriet/memo-patte-vue/commit/ec496add6d5acdafb4ac36ba3a181c6fd2104b38))
+* **export:** PDF et CSV dans l'ordre du Carnet ([584faf3](https://github.com/GaelleBriet/memo-patte-vue/commit/584faf399c20740209523f9b93e5a2f5e7cf2afa))
+* **export:** ranger le PDF et le CSV dans l'ordre du Carnet ([cc096bb](https://github.com/GaelleBriet/memo-patte-vue/commit/cc096bb90c2b83936a1f9e2860b1c8bcc24b975f))
+* **pdf:** section « Traitements terminés » en fin de carnet ([5fbb92f](https://github.com/GaelleBriet/memo-patte-vue/commit/5fbb92fd1725f7e902c0253c48c4ce5372f6cecf))
+* **pdf:** section « Traitements terminés » en fin de carnet ([b4aab35](https://github.com/GaelleBriet/memo-patte-vue/commit/b4aab35393813e8ad20e71f3a95e9102149edb90))
+* **sync:** ne mettre le carnet en file qu'après confirmation sur un compte vide ([1cee2c1](https://github.com/GaelleBriet/memo-patte-vue/commit/1cee2c113b13ac187991156457a62b6933426212))
+
+
+### 🐛 Corrections
+
+* **auth:** avertir aussi avant Google sur l'écran Plus et oublier l'action au retour ([8e1c86a](https://github.com/GaelleBriet/memo-patte-vue/commit/8e1c86add924e44a2754f2432baba966a9275dc1))
+* **auth:** effacer la copie en clair quand le coffre a déjà la session ([b450b5f](https://github.com/GaelleBriet/memo-patte-vue/commit/b450b5fc3394b07ef22523f5881bb4118352e718))
+* **auth:** garder le rouge de Remplacer et avertir si les animaux ne se lisent pas ([9f7c255](https://github.com/GaelleBriet/memo-patte-vue/commit/9f7c25583acb92c6436da677091127d0624f2a42))
+* **auth:** retirer l'entrée illisible du coffre, un seul signal, silence sans compte ([6608adb](https://github.com/GaelleBriet/memo-patte-vue/commit/6608adb06ebd184b0446b0884b3ff55df397d695))
+* **auth:** session illisible, copie en clair effacée et signal de déconnexion forcée ([63d36ad](https://github.com/GaelleBriet/memo-patte-vue/commit/63d36ad25d407e5eb12f4c2ec2ed0fbb00eb6f2e))
+* **plus:** comparer l'en-tête et le secret de signature sans tenir compte de la casse ([640de21](https://github.com/GaelleBriet/memo-patte-vue/commit/640de2184b571211d36c4c67a24abe8722cc24f3))
+* **plus:** dire dans le journal du webhook que le secret peut contenir l'en-tête ([16b567c](https://github.com/GaelleBriet/memo-patte-vue/commit/16b567ccdfebfb9464dacb528f9bee30a0c6d227))
+* **plus:** le webhook refuse aussi un secret de signature qui contient tout l'en-tête ([2adfeb6](https://github.com/GaelleBriet/memo-patte-vue/commit/2adfeb61d4e54a42c4d767260ce9b7844f9935fe))
+* **plus:** refuser aussi un secret de signature qui contient tout l'en-tête ([000b515](https://github.com/GaelleBriet/memo-patte-vue/commit/000b515ff19a1320ecafd51805a0f860df447b09))
+* **settings:** montrer la question d'envoi du carnet dans Sauvegarde ([75889e7](https://github.com/GaelleBriet/memo-patte-vue/commit/75889e796d40c85626f887abaa536148f3bc8b74))
+* **settings:** oublier la session en effaçant les données du téléphone ([4b86106](https://github.com/GaelleBriet/memo-patte-vue/commit/4b86106df56db551ae3f1205ec8a07b783a22210))
+* **sync:** n'envoyer que le carnet visible dans un compte vide ([340ad46](https://github.com/GaelleBriet/memo-patte-vue/commit/340ad4615cb4f73a0aca1343992d92499a88a3ae))
+* **sync:** rejouer l'envoi confirmé au retour du réseau ([58612b3](https://github.com/GaelleBriet/memo-patte-vue/commit/58612b35c66050351d87a7df317892360dee27a3))
+
+## [0.1.136](https://github.com/GaelleBriet/memo-patte-vue/compare/memo-patte-v0.1.135...memo-patte-v0.1.136) (2026-10-28)
+
+
+### ✨ Fonctionnalités
+
+* **sauvegarde:** état « En pause » quand Plus est arrêté ([47869e7](https://github.com/GaelleBriet/memo-patte-vue/commit/47869e7fd268fbf02a701d66090b4bc466071640))
+
+
+### 🐛 Corrections
+
+* **purchase:** la fin de Plus gardée suit la plus récente ([0b86e54](https://github.com/GaelleBriet/memo-patte-vue/commit/0b86e54b6d2aa1f7a3bd201411c56de917ed896c))
+
+## [0.1.135](https://github.com/GaelleBriet/memo-patte-vue/compare/memo-patte-v0.1.134...memo-patte-v0.1.135) (2026-10-27)
+
+
+### 🐛 Corrections
+
+* **animals:** suppression d'un animal et son « Annuler » passent par la file d'écritures ([eedb3f6](https://github.com/GaelleBriet/memo-patte-vue/commit/eedb3f6854b7f30cb1320d317ac264b8604bb059))
+* **animaux:** la suppression d'un animal et son « Annuler » passent par la file d'écritures ([f87a9b5](https://github.com/GaelleBriet/memo-patte-vue/commit/f87a9b5f8402308f0f49eb61e2742298be57399b))
+* dire de se reconnecter quand la session expire pendant l'attente d'une restauration ([c828cf6](https://github.com/GaelleBriet/memo-patte-vue/commit/c828cf64941e4ed74e03b66dda5d9d2793fce010))
+* ouvrir la connexion à la place de « Restaurer mon carnet » pour ne pas le doubler ([581695b](https://github.com/GaelleBriet/memo-patte-vue/commit/581695b1356389dc4e29341f17fab88b902a5912))
+* **purge:** compter depuis la fin d'accès connue de revenuecat quand le webhook s'est perdu ([d7a8787](https://github.com/GaelleBriet/memo-patte-vue/commit/d7a87870f46f41551f569a20d70c0b7e69b45883)), closes [#1208](https://github.com/GaelleBriet/memo-patte-vue/issues/1208)
+* **purge:** ne garder un avis que si sa date j vient de la fin connue de revenuecat ([dcf1063](https://github.com/GaelleBriet/memo-patte-vue/commit/dcf1063ef8fc4adcbd8bf04f3e2f9bba62c11b33)), closes [#1208](https://github.com/GaelleBriet/memo-patte-vue/issues/1208)
+* **purge:** ne plus sauter un abonné dont le webhook d'achat s'est perdu ([1a0a8ed](https://github.com/GaelleBriet/memo-patte-vue/commit/1a0a8ed9b678070f20d296aa10eb250e8d52d00b))
+* **restauration:** dire de se reconnecter quand la session expire pendant l'attente ([5c45fca](https://github.com/GaelleBriet/memo-patte-vue/commit/5c45fcae8f21aa53131cd4f81117234bc7de9465))
+
+## [0.1.134](https://github.com/GaelleBriet/memo-patte-vue/compare/memo-patte-v0.1.133...memo-patte-v0.1.134) (2026-10-27)
+
+
+### 🐛 Corrections
+
+* **traitements:** nommer les erreurs de geste et tracer le code d'un refus ([00183ed](https://github.com/GaelleBriet/memo-patte-vue/commit/00183ed2c2474ba6eba758815136c72787b0686f))
+* **traitements:** nommer les erreurs des doses et tracer leur nom ([8e7f0ef](https://github.com/GaelleBriet/memo-patte-vue/commit/8e7f0ef85405e609a232776d887d984162a97724))
+* **traitements:** tracer le code d'un geste refusé, sans date ([cf5c560](https://github.com/GaelleBriet/memo-patte-vue/commit/cf5c560077e18178dfd2fd6190bbe6b0356b12cc))
+
+## [0.1.133](https://github.com/GaelleBriet/memo-patte-vue/compare/memo-patte-v0.1.132...memo-patte-v0.1.133) (2026-10-27)
+
+
+### ✨ Fonctionnalités
+
+* **carnet:** traitements en cours avant les vaccins, terminés après le poids ([70efcfb](https://github.com/GaelleBriet/memo-patte-vue/commit/70efcfbc37c460f6e9edd1ca9472e7ba35e4c138))
+* **carnet:** traitements en cours avant les vaccins, terminés en dernier ([db7a99b](https://github.com/GaelleBriet/memo-patte-vue/commit/db7a99bfb7a5e547096f8bb8147cc71fd165f0bc))
+
+## [0.1.132](https://github.com/GaelleBriet/memo-patte-vue/compare/memo-patte-v0.1.131...memo-patte-v0.1.132) (2026-10-27)
+
+
+### 🐛 Corrections
+
+* **gestes:** tracer les échecs des gestes, des formulaires de soin et du démarrage ([5bca77d](https://github.com/GaelleBriet/memo-patte-vue/commit/5bca77d41daef19c420014d18440afdcf736a4fa))
+
+## [0.1.131](https://github.com/GaelleBriet/memo-patte-vue/compare/memo-patte-v0.1.130...memo-patte-v0.1.131) (2026-10-27)
+
+
+### 🐛 Corrections
+
+* **plus:** dire au présent la sauvegarde de Plus dans l'app ([0d2b9b1](https://github.com/GaelleBriet/memo-patte-vue/commit/0d2b9b191f2188e3c397a69490c2e18decd4c797))
+* **plus:** dire au présent la sauvegarde de Plus dans l'app ([d4e089b](https://github.com/GaelleBriet/memo-patte-vue/commit/d4e089ba6ca97f3c51d1ac0e3f160b6e90bf81cd))
+
+## [0.1.130](https://github.com/GaelleBriet/memo-patte-vue/compare/memo-patte-v0.1.129...memo-patte-v0.1.130) (2026-10-27)
+
+
+### 🐛 Corrections
+
+* **animaux:** « Ne plus suivre » passe par la file d'écriture des traitements ([ee32400](https://github.com/GaelleBriet/memo-patte-vue/commit/ee32400e7f98bfbbcabdeffe81dd99c0b898e8ea))
+* **animaux:** faire passer « ne plus suivre » par la file d'écriture des traitements ([d1d48db](https://github.com/GaelleBriet/memo-patte-vue/commit/d1d48dbb3b71c101c7ec38d7c82a3bd5f4232dc8)), closes [#1354](https://github.com/GaelleBriet/memo-patte-vue/issues/1354)
+
+## [0.1.129](https://github.com/GaelleBriet/memo-patte-vue/compare/memo-patte-v0.1.128...memo-patte-v0.1.129) (2026-10-27)
+
+
+### 🐛 Corrections
+
+* **synchro:** normaliser grid_before à l'envoi comme à la réception ([83ec70c](https://github.com/GaelleBriet/memo-patte-vue/commit/83ec70cd09ab7d193f10ad1fdda0a959f2cbc267))
+* **synchro:** normaliser grid_before à l'envoi comme à la réception ([7d53a87](https://github.com/GaelleBriet/memo-patte-vue/commit/7d53a87cc5ca94be089b6643151a656a3cde0e0c))
+* **vaccinations:** tracer le chargement raté du vaccin dans la feuille de rappel ([5e35bb0](https://github.com/GaelleBriet/memo-patte-vue/commit/5e35bb0fe281c4bcb9bb89e1b0097483dfdbe2d0))
+* **vaccinations:** tracer le chargement raté du vaccin dans la feuille de rappel ([0b98560](https://github.com/GaelleBriet/memo-patte-vue/commit/0b985600f9a654827d50ac54a6d774af21ee0542))
+
+## [0.1.128](https://github.com/GaelleBriet/memo-patte-vue/compare/memo-patte-v0.1.127...memo-patte-v0.1.128) (2026-10-27)
+
+
+### 🐛 Corrections
+
+* **treatments:** ranger vide une grille d'avant trop longue pour être relue ([86bb717](https://github.com/GaelleBriet/memo-patte-vue/commit/86bb717b391f92bd526b8fbe9c2e77ce8255af73))
+
+## [0.1.127](https://github.com/GaelleBriet/memo-patte-vue/compare/memo-patte-v0.1.126...memo-patte-v0.1.127) (2026-10-27)
+
+
+### ✨ Fonctionnalités
+
+* **import:** les dates se jugent contre la date de l'export, motif dédié pour une date future ([a4710bb](https://github.com/GaelleBriet/memo-patte-vue/commit/a4710bb7ab0e34c5a53955e69eaaaf515e332a45))
+
+
+### 🐛 Corrections
+
+* **i18n:** la longueur du code de réinitialisation passe en variable en anglais ([b36ce9e](https://github.com/GaelleBriet/memo-patte-vue/commit/b36ce9e1329f583479b6cd6f894706ef2f90c74e))
+* **import:** les dates d'un export se jugent d'après sa date d'export ; règle unique, textes et journaux ([8eadd56](https://github.com/GaelleBriet/memo-patte-vue/commit/8eadd561487e785f3f08a162cab5304bfe709b76))
+* **import:** plus de plafond sur la date d'export, le fichier seul fait foi ([819b0c3](https://github.com/GaelleBriet/memo-patte-vue/commit/819b0c32b07f6d746f833c206c4e14e17ecd5cfa))
+* **import:** rejeu des anciens exports gardé par la date de l'export, aucune exception ne sort ([1066075](https://github.com/GaelleBriet/memo-patte-vue/commit/10660753adc349f064ce8b4dedf5b54da06cc34d))
+* les erreurs d'enregistrement laissent une trace dans la console ([28a30fa](https://github.com/GaelleBriet/memo-patte-vue/commit/28a30fab36d9ed34239a7b6b953ed5d046373925))
+* **plus:** relit le statut plus au retour au premier plan et son échéance à chaque vérification ([5994168](https://github.com/GaelleBriet/memo-patte-vue/commit/5994168844dc5f9fb57b2c386b780f2be8980bb6))
+* règle « jamais futur » écrite une fois, l'import suit le jour fourni ([a1a9624](https://github.com/GaelleBriet/memo-patte-vue/commit/a1a9624234cf5f83b31871eee5825256f80cae77))
+* **sync:** n'efface plus de photo dans le cloud du compte quitté pendant le pull ([d853a64](https://github.com/GaelleBriet/memo-patte-vue/commit/d853a64ea91fd7836c31b125b325994b37617809))
+* **sync:** reconstruit les rappels d'une page tirée même si le compte change ensuite ([3e535f8](https://github.com/GaelleBriet/memo-patte-vue/commit/3e535f8bc09de7f1c6de8b8daf739f105a2868f2))
+* **sync:** un pull n'écrit plus pour un compte quitté, statut Plus relu au retour au premier plan ([eb132be](https://github.com/GaelleBriet/memo-patte-vue/commit/eb132bea4414a6fd05c106c6f40b87b10691b2c9))
+* **sync:** un pull n'écrit plus rien pour un compte quitté en cours de cycle ([8bb94c7](https://github.com/GaelleBriet/memo-patte-vue/commit/8bb94c791dd7c5a9c80a17c7324d1b1a5aa7db71))
+
+## [0.1.126](https://github.com/GaelleBriet/memo-patte-vue/compare/memo-patte-v0.1.125...memo-patte-v0.1.126) (2026-10-27)
+
+
+### ✨ Fonctionnalités
+
+* **feuilles:** chaque feuille du bas se déclare ouverte dans un état partagé ([f52b5cd](https://github.com/GaelleBriet/memo-patte-vue/commit/f52b5cdab105717b301f17af6c83171ed92e3e53))
+
+
+### 🐛 Corrections
+
+* **restauration:** une feuille affichée ou demandée sur l'accueil retient « Restaurer mon carnet » ([112f999](https://github.com/GaelleBriet/memo-patte-vue/commit/112f9992318051aab264331fa030da21960e4edf))
+* **restauration:** une feuille affichée sur l'accueil retient « Restaurer mon carnet » ([2ef566e](https://github.com/GaelleBriet/memo-patte-vue/commit/2ef566e5cfd689659f2516960213f1f150b1e6d9))
+* **restauration:** une feuille de l'écran quitté ne retient plus l'arrivée sur l'accueil ([4f0e024](https://github.com/GaelleBriet/memo-patte-vue/commit/4f0e024d482fd4c68398ca3d850fce61fdc40239))
+* **restauration:** une feuille demandée par une notification retient l'écran jusqu'à son affichage ([46a0f8a](https://github.com/GaelleBriet/memo-patte-vue/commit/46a0f8a6e3951b0235c79295ef810b741962ed91))
+
+## [0.1.125](https://github.com/GaelleBriet/memo-patte-vue/compare/memo-patte-v0.1.124...memo-patte-v0.1.125) (2026-10-27)
+
+
+### ✨ Fonctionnalités
+
+* **auth:** confirmer ou dire l'annulation de la connexion Google par un toast ([e309914](https://github.com/GaelleBriet/memo-patte-vue/commit/e309914bfea7d8763a895176647c362885f6e7f3))
+* **auth:** dire quand la connexion Google réussit ou est annulée ([a46841f](https://github.com/GaelleBriet/memo-patte-vue/commit/a46841f28df74133cac10e2ee04e75d361abb3d4))
+
+
+### 🐛 Corrections
+
+* **android:** ignorer le contrôle FullBackupContent sur les règles de sauvegarde ([6c0d5b9](https://github.com/GaelleBriet/memo-patte-vue/commit/6c0d5b95e5747d6f6b1b82128a9f5382b286006c))
+* **android:** le build de publication passe malgré le contrôle FullBackupContent des règles de sauvegarde ([a059583](https://github.com/GaelleBriet/memo-patte-vue/commit/a059583660cf1c9eac2bf9f90eb1f98963dbb24f))
+* **android:** n'écarter du lint que le message des exclusions hors inclusion ([85722c9](https://github.com/GaelleBriet/memo-patte-vue/commit/85722c929a532049896a892091f53258d2f21b4d))
+* **i18n:** tournure neutre du toast de connexion Google ([64f6943](https://github.com/GaelleBriet/memo-patte-vue/commit/64f6943608058dcaa35c8ae5369c37ddb8cefe8b))
+* **plus:** dire au journal que le secret de signature peut recopier l'en-tête ([4c8b750](https://github.com/GaelleBriet/memo-patte-vue/commit/4c8b7502d4de1bdb44d560e1f29373e93e2e0518)), closes [#89](https://github.com/GaelleBriet/memo-patte-vue/issues/89)
+* **plus:** le webhook refuse un secret de signature que l'en-tête d'autorisation contient ([5f77226](https://github.com/GaelleBriet/memo-patte-vue/commit/5f772260b2eaf4755a38fc3acf42a171b81787b4))
+* **plus:** refuser un en-tête du webhook qui contient le secret de signature ([25832d9](https://github.com/GaelleBriet/memo-patte-vue/commit/25832d985f43e267ad7d48dea59824660ab06b46)), closes [#89](https://github.com/GaelleBriet/memo-patte-vue/issues/89)
+* **plus:** refuser un secret de signature identique à l'en-tête du webhook ([38e0d0b](https://github.com/GaelleBriet/memo-patte-vue/commit/38e0d0b7d3a5b114ce9cec18ff0e465d3c882dd5)), closes [#89](https://github.com/GaelleBriet/memo-patte-vue/issues/89)
+* **restauration:** l'erreur réseau d'un compte parti ne remplace plus l'écran du compte suivant ([33d6a07](https://github.com/GaelleBriet/memo-patte-vue/commit/33d6a07523312b140973139bfd2eb65d14e422c9))
+* **restauration:** le nouveau contrôle qui suit un choix se distingue du premier ([5b9e6c1](https://github.com/GaelleBriet/memo-patte-vue/commit/5b9e6c1582604aa5ed108ae65d520f9679a53b5b))
+* **restauration:** une erreur réseau du téléchargement d'un ancien compte ne touche plus l'écran du nouveau ([f065596](https://github.com/GaelleBriet/memo-patte-vue/commit/f06559609dd45067c520718627f91b3b403f4a9a))
+* **sauvegarde:** fin de restauration relue sans repasser par l'écran gratuit ([94cd978](https://github.com/GaelleBriet/memo-patte-vue/commit/94cd978941b2813edfc1c0a5029e03d8e9443b09))
+* **sauvegarde:** la rubrique ne réaffiche plus l'écran gratuit pendant ni après une restauration ([d9e9a4c](https://github.com/GaelleBriet/memo-patte-vue/commit/d9e9a4cb39a7f3fac1811e269948d38eaa10472d))
+* **sauvegarde:** lecture ratée après une restauration dite illisible ([c1335fc](https://github.com/GaelleBriet/memo-patte-vue/commit/c1335fcaec9aab1b6c23af47c5d3e47165e31470))
+* **sauvegarde:** restauration en cours ou recontrôlée sans réafficher l'écran gratuit ([2598470](https://github.com/GaelleBriet/memo-patte-vue/commit/259847089559b59e19e2d2cae6ac3296193c065c))
+
+## [0.1.124](https://github.com/GaelleBriet/memo-patte-vue/compare/memo-patte-v0.1.123...memo-patte-v0.1.124) (2026-10-26)
+
+
+### ✨ Fonctionnalités
+
+* **plus:** le webhook RevenueCat exige une signature HMAC valide et un mot de passe d'en-tête de 32 caractères ([48419ca](https://github.com/GaelleBriet/memo-patte-vue/commit/48419ca454f98d292a8c763524ac5813934b0449))
+* **plus:** pourcentage de l'annuel à 46 % et limite dite sur l'offre à vie ([8370d0b](https://github.com/GaelleBriet/memo-patte-vue/commit/8370d0b140fd5901038fdb7fe8b590157db591df))
+* **plus:** webhook revenuecat refusé sans signature hmac valide ni en-tête de 32 caractères ([9f02360](https://github.com/GaelleBriet/memo-patte-vue/commit/9f02360361222d361a6b9671d0408a9f5d9d6dad)), closes [#89](https://github.com/GaelleBriet/memo-patte-vue/issues/89)
+
+
+### 🐛 Corrections
+
+* **a11y:** « Voir l'historique » du poids passe à la ligne au lieu d'être rogné ([d8c2f05](https://github.com/GaelleBriet/memo-patte-vue/commit/d8c2f058b8738be96f601d8d7c209a533665bd64)), closes [#51](https://github.com/GaelleBriet/memo-patte-vue/issues/51)
+* **a11y:** libellé « À renseigner » de l'accueil à 12 px au lieu de 11,5 ([affd795](https://github.com/GaelleBriet/memo-patte-vue/commit/affd7957f929e19a3ca95f5f9f63c19b474ad1ed)), closes [#51](https://github.com/GaelleBriet/memo-patte-vue/issues/51)
+* **a11y:** repasse accessibilité et affichage du 26 octobre (stats du Carnet, textes à 12 px, zone de tap) ([b21b033](https://github.com/GaelleBriet/memo-patte-vue/commit/b21b033a0bfb7f3853e817b38b6d7c7e13930403))
+* **a11y:** stats du Carnet de largeur égale à 100 %, comme la grille d'origine ([456516b](https://github.com/GaelleBriet/memo-patte-vue/commit/456516b7f690d3959b44cd019d05e1bd7952fd68)), closes [#51](https://github.com/GaelleBriet/memo-patte-vue/issues/51)
+* **a11y:** stats du Carnet en flex, colonnes qui s'élargissent puis passent à la ligne ([fa01a1a](https://github.com/GaelleBriet/memo-patte-vue/commit/fa01a1a80e6bda2085bdc39860d714528e0b38b2)), closes [#51](https://github.com/GaelleBriet/memo-patte-vue/issues/51)
+* **a11y:** stats du Carnet sans défilement horizontal quand le texte grossit ([22b1a4c](https://github.com/GaelleBriet/memo-patte-vue/commit/22b1a4c14f64e891da3538c8edc3db0a42f7bec7)), closes [#51](https://github.com/GaelleBriet/memo-patte-vue/issues/51)
+* **a11y:** trois textes encore sous 12 px passent à 12 px ([09594b5](https://github.com/GaelleBriet/memo-patte-vue/commit/09594b5db0e8d92d8aebfd262dcce1e8c2b088b4)), closes [#51](https://github.com/GaelleBriet/memo-patte-vue/issues/51)
+* **a11y:** zone de tap de « Voir l'historique » au-dessus de la ligne de variation ([51a2acf](https://github.com/GaelleBriet/memo-patte-vue/commit/51a2acfe1ae60b6c603da7b576cbdc97fbfb53bf)), closes [#51](https://github.com/GaelleBriet/memo-patte-vue/issues/51)
+* **plus:** octets signés typés pour webcrypto ([d4d58c1](https://github.com/GaelleBriet/memo-patte-vue/commit/d4d58c177927d0cb34028ca34151410891616c37)), closes [#89](https://github.com/GaelleBriet/memo-patte-vue/issues/89)
+* **plus:** pourcentage de l'annuel à 46 % aussi en français ([11c5ad7](https://github.com/GaelleBriet/memo-patte-vue/commit/11c5ad7139ea372393760c1d90dd58c381cbab89))
+* **plus:** suites de relecture du webhook signé (journal, tests de garde, doc) ([05ffb4f](https://github.com/GaelleBriet/memo-patte-vue/commit/05ffb4f389c52bda76ef8d25deb9b05a3a73d09f)), closes [#89](https://github.com/GaelleBriet/memo-patte-vue/issues/89)
+
+## [0.1.123](https://github.com/GaelleBriet/memo-patte-vue/compare/memo-patte-v0.1.122...memo-patte-v0.1.123) (2026-10-26)
+
+
+### 🐛 Corrections
+
+* **moteur:** une dose ramenée à son jour d'origine sorti du calendrier ne fait plus perdre de doses ([8d570b8](https://github.com/GaelleBriet/memo-patte-vue/commit/8d570b82ea2c3fb3e35aba098e392fc99990e1c0))
+* **moteur:** une prise sur le jour où la dose est revenue se pose sur son arrivée (Q61) ([8feb035](https://github.com/GaelleBriet/memo-patte-vue/commit/8feb035e0fd0910436e6aeec6dd49155f487218a))
+* **restauration:** la première proposition attend une arrivée sur l'accueil sans feuille ([839b8ab](https://github.com/GaelleBriet/memo-patte-vue/commit/839b8ab7de3b2bafda2bfbc2c3d6ef033cd7a609))
+* **restauration:** la première proposition n'ouvre plus par-dessus une feuille, et l'attente du réseau d'une restauration choisie se voit dans Sauvegarde ([a970099](https://github.com/GaelleBriet/memo-patte-vue/commit/a97009928aa2fae568d8ad175c99dbb4d22f7c7a))
+* **restauration:** un « Fusionner » fini après un changement de compte garde l'écran du nouveau ([f08bfd9](https://github.com/GaelleBriet/memo-patte-vue/commit/f08bfd915b80815dc89c94e6f53e31eb6054c33e)), closes [#1308](https://github.com/GaelleBriet/memo-patte-vue/issues/1308)
+* **restauration:** un « Fusionner » fini après un changement de compte garde l'écran du nouveau compte ([8d2a5e1](https://github.com/GaelleBriet/memo-patte-vue/commit/8d2a5e1433377580c7654c8401ab33eb17d32d77))
+* **sauvegarde:** l'attente du réseau d'une restauration remplace l'écran gratuit (Q62) ([ea2fd95](https://github.com/GaelleBriet/memo-patte-vue/commit/ea2fd954e6f41a5d861afd2c800c4631a57cc298))
+* **sauvegarde:** le bloc d'attente du réseau seulement pour une restauration choisie (Q62) ([e41344d](https://github.com/GaelleBriet/memo-patte-vue/commit/e41344d3d40588d87ccb93cdb700ce7cd486a97e))
+
+## [0.1.122](https://github.com/GaelleBriet/memo-patte-vue/compare/memo-patte-v0.1.121...memo-patte-v0.1.122) (2026-10-26)
+
+
+### 🐛 Corrections
+
+* **moteur:** une dose avancée au-delà de la date choisie arrive, et le retour au jour d'origine ne perd plus de dose ([2a80b5d](https://github.com/GaelleBriet/memo-patte-vue/commit/2a80b5d7b2ff42ac87ac87ca83f82833b7f6969a))
+
+## [0.1.121](https://github.com/GaelleBriet/memo-patte-vue/compare/memo-patte-v0.1.120...memo-patte-v0.1.121) (2026-10-26)
+
+
+### 🐛 Corrections
+
+* **synchro:** ignorer un contrôle de compte qui répond après un changement de compte ([68035d0](https://github.com/GaelleBriet/memo-patte-vue/commit/68035d0797cb488bb4e22b2f4ad296e984d356c0)), closes [#1290](https://github.com/GaelleBriet/memo-patte-vue/issues/1290)
+* **synchro:** le filtre réseau part d'un état inconnu ([#1295](https://github.com/GaelleBriet/memo-patte-vue/issues/1295)) ([5366d4b](https://github.com/GaelleBriet/memo-patte-vue/commit/5366d4b45715f0d4c02384365870c9a043571552))
+* **synchro:** le premier « en ligne » compte comme un retour du réseau tant que l'état est inconnu ([e38ba77](https://github.com/GaelleBriet/memo-patte-vue/commit/e38ba775224922dbf01f176a38d3518b1ed5f4e9))
+
+## [0.1.120](https://github.com/GaelleBriet/memo-patte-vue/compare/memo-patte-v0.1.119...memo-patte-v0.1.120) (2026-10-25)
+
+
+### ✨ Fonctionnalités
+
+* **restauration:** « plus tard » ne vaut que pour la journée locale ([10ab312](https://github.com/GaelleBriet/memo-patte-vue/commit/10ab31263957399349193b0b1f78de7a666b02c1)), closes [#1298](https://github.com/GaelleBriet/memo-patte-vue/issues/1298)
+* **restauration:** « Plus tard » pour la journée et bloc « Restauration en attente » ([#1298](https://github.com/GaelleBriet/memo-patte-vue/issues/1298)) ([02debd5](https://github.com/GaelleBriet/memo-patte-vue/commit/02debd5851eb6deb7de69c4f32528a5cef6acfa3))
+* **sauvegarde:** bloc « restauration en attente » quand un choix attend ([6fcaddd](https://github.com/GaelleBriet/memo-patte-vue/commit/6fcaddd1c64123b667404f76a705b6ff7fb4a486)), closes [#1298](https://github.com/GaelleBriet/memo-patte-vue/issues/1298)
+* **sauvegarde:** choix en attente, l'écran ne garde que copie et effacement ([9595bc8](https://github.com/GaelleBriet/memo-patte-vue/commit/9595bc8eea8ed3137960a14107f3b6e76918a54b)), closes [#1298](https://github.com/GaelleBriet/memo-patte-vue/issues/1298)
+
+
+### 🐛 Corrections
+
+* **restauration:** une feuille à rouvrir sur l'accueil passe avant l'écran ([7748117](https://github.com/GaelleBriet/memo-patte-vue/commit/774811720591191d48b76a1bb49ed4bc86af7efb)), closes [#1298](https://github.com/GaelleBriet/memo-patte-vue/issues/1298)
+* **sync:** choix reproposé ouvert à la prochaine arrivée sur l'accueil seulement ([db589ff](https://github.com/GaelleBriet/memo-patte-vue/commit/db589ffd9d692672043d389f1fad85bd93db23d1)), closes [#1293](https://github.com/GaelleBriet/memo-patte-vue/issues/1293)
+* **sync:** garder l'empreinte du choix en mémoire si le stockage refuse d'écrire ([8be9a53](https://github.com/GaelleBriet/memo-patte-vue/commit/8be9a531d8a32eb79a5c22628f9c00bdd4f1b7e9)), closes [#1293](https://github.com/GaelleBriet/memo-patte-vue/issues/1293)
+* **sync:** l'empreinte du carnet compte aussi la somme des dates de modification ([c91407a](https://github.com/GaelleBriet/memo-patte-vue/commit/c91407a5e8a54e0eebe4e6db1a0e5e0a47904c77)), closes [#1293](https://github.com/GaelleBriet/memo-patte-vue/issues/1293)
+* **sync:** ne pas remplacer un carnet modifié depuis le choix « remplacer » ([#1293](https://github.com/GaelleBriet/memo-patte-vue/issues/1293)) ([6bdc0c2](https://github.com/GaelleBriet/memo-patte-vue/commit/6bdc0c2595a492b787c5052dac2d4c08b472f334))
+* **sync:** rouvrir « restaurer mon carnet » à l'accueil quand le choix est reproposé ([3469071](https://github.com/GaelleBriet/memo-patte-vue/commit/346907106e1ac0291a3bb77f05c629d2db307b26)), closes [#1293](https://github.com/GaelleBriet/memo-patte-vue/issues/1293)
+
+## [0.1.119](https://github.com/GaelleBriet/memo-patte-vue/compare/memo-patte-v0.1.118...memo-patte-v0.1.119) (2026-10-25)
+
+
+### 🐛 Corrections
+
+* **db:** reposer la ligne unique de sync_state à l'ouverture de la base ([007ebb8](https://github.com/GaelleBriet/memo-patte-vue/commit/007ebb8b97848f4375ee90060e031418673197de))
+* **moteur:** deux reports arrivés le même jour ne se séparent pas (q51) ([fd1957a](https://github.com/GaelleBriet/memo-patte-vue/commit/fd1957a5160a8a6395c95277b61ae25ec0ff49b7)), closes [#1274](https://github.com/GaelleBriet/memo-patte-vue/issues/1274)
+* **moteur:** la dose déplacée par « Prochaine dose » ne disparaît plus, sans doublon ni impasse ([#1274](https://github.com/GaelleBriet/memo-patte-vue/issues/1274)) ([065bb44](https://github.com/GaelleBriet/memo-patte-vue/commit/065bb44411fd46c913232754448240d8e64dc470))
+* **moteur:** le dernier report d'une paire se supprime seul (q52) ([93d45d6](https://github.com/GaelleBriet/memo-patte-vue/commit/93d45d6df69528ab25eae6c7c28e0576ff5bb957)), closes [#1274](https://github.com/GaelleBriet/memo-patte-vue/issues/1274)
+* **sync:** ne relancer la synchro qu'au vrai retour du réseau ([1126518](https://github.com/GaelleBriet/memo-patte-vue/commit/1126518dff29c3828dc833d80794ebf3b008dcef))
+* **sync:** recréer la ligne de sauvegarde absente, couper la boucle réseau, réessayer la restauration ([#1286](https://github.com/GaelleBriet/memo-patte-vue/issues/1286)) ([8bb56f9](https://github.com/GaelleBriet/memo-patte-vue/commit/8bb56f961dd5837e5a0528226c56ba959842ffb9))
+* **sync:** réessayer par minuterie une restauration qui attend le réseau ([47e30e3](https://github.com/GaelleBriet/memo-patte-vue/commit/47e30e3114b94f98110161698e7376d18d104dcf)), closes [#1286](https://github.com/GaelleBriet/memo-patte-vue/issues/1286)
+
+## [0.1.118](https://github.com/GaelleBriet/memo-patte-vue/compare/memo-patte-v0.1.117...memo-patte-v0.1.118) (2026-10-25)
+
+
+### 🐛 Corrections
+
+* **moteur:** posologie seule et journée de départ d'un report (résidus de [#1258](https://github.com/GaelleBriet/memo-patte-vue/issues/1258)) ([3be7323](https://github.com/GaelleBriet/memo-patte-vue/commit/3be732346fc7f34c8886eb58818d1eb4c435b4d6))
+* **supabase:** les fonctions serveur lisent la nouvelle clé secrète, sans repli ([#1112](https://github.com/GaelleBriet/memo-patte-vue/issues/1112)) ([06bfb9b](https://github.com/GaelleBriet/memo-patte-vue/commit/06bfb9bdf4a97bbe4f16d311ee13fd15c0816d6d))
+* **supabase:** lire la clé secrète sb_secret_ seule dans les trois fonctions ([93aadc9](https://github.com/GaelleBriet/memo-patte-vue/commit/93aadc9263b3ed007885dd3869011a2658da6bd6)), closes [#1112](https://github.com/GaelleBriet/memo-patte-vue/issues/1112)
+* **supabase:** préflight cors de delete-account en 204 quand la clé manque ([1755023](https://github.com/GaelleBriet/memo-patte-vue/commit/1755023cb4046fddaf02e43e0b7bde4706d32565)), closes [#1112](https://github.com/GaelleBriet/memo-patte-vue/issues/1112)
+
+## [0.1.117](https://github.com/GaelleBriet/memo-patte-vue/compare/memo-patte-v0.1.116...memo-patte-v0.1.117) (2026-10-25)
+
+
+### 🐛 Corrections
+
+* **moteur:** un jour d'arrivée faite d'un autre report ne lit que ses doses arrivées (graine 470000631) ([59c67a1](https://github.com/GaelleBriet/memo-patte-vue/commit/59c67a1b08deade9628d78dafd1529bde77349dc))
+* **moteur:** un report parti d'une simple arrivée n'emporte que les doses arrivées ([#1258](https://github.com/GaelleBriet/memo-patte-vue/issues/1258)) ([e04c8bf](https://github.com/GaelleBriet/memo-patte-vue/commit/e04c8bfbcc20a61264ac6e43ffa1fa2ea6a19538))
+
+## [0.1.116](https://github.com/GaelleBriet/memo-patte-vue/compare/memo-patte-v0.1.115...memo-patte-v0.1.116) (2026-10-25)
+
+
+### 🐛 Corrections
+
+* **moteur:** case de « Décaler aussi » : N1 aux deux gestes, sauf prise qui porte son décalage (Q46) ([5ecbe3e](https://github.com/GaelleBriet/memo-patte-vue/commit/5ecbe3e8541717f249c12666778356420fb76515))
+* **moteur:** décalage d'une dose avancée reconnu par sa date seule, à deux heures (G18, [#1262](https://github.com/GaelleBriet/memo-patte-vue/issues/1262)) ([b0fa8b1](https://github.com/GaelleBriet/memo-patte-vue/commit/b0fa8b12d7fa6333d00854eaa5428b4480c38480))
+* **moteur:** décalage reconnu par jour et heure quand deux heures partagent une date ([#1262](https://github.com/GaelleBriet/memo-patte-vue/issues/1262)) ([4492044](https://github.com/GaelleBriet/memo-patte-vue/commit/4492044802d7c6669c5cc5d9e495e7ef8edf1e8f))
+* **moteur:** instant du choix de la date, ouverture ou grille datée, jamais des heures seules (Q45) ([2500dfc](https://github.com/GaelleBriet/memo-patte-vue/commit/2500dfc4ae70a16e206f8ee73c47ebb7ac4fd59d))
+* **moteur:** pas de case sur le décalage écrit par une autre heure donnée (Q48, [#1262](https://github.com/GaelleBriet/memo-patte-vue/issues/1262)) ([b5d2141](https://github.com/GaelleBriet/memo-patte-vue/commit/b5d2141a7ce865fd6967746a410751f2cf20617b))
+* **moteur:** un geste sur une heure ne réécrit jamais le décalage d'une autre heure ([2bc2ea9](https://github.com/GaelleBriet/memo-patte-vue/commit/2bc2ea9edef2780f815eb60fd3bedc2df4a95173))
+* **moteur:** un report devenu sans effet ne s'affiche plus comme dose du moment ([04b216f](https://github.com/GaelleBriet/memo-patte-vue/commit/04b216fcabe900cb731e4b34d9bccca2fab5905b))
+* **moteur:** une seule condition pour la case « Décaler aussi » (Fait à une autre date et Changer la date) ([6ae5840](https://github.com/GaelleBriet/memo-patte-vue/commit/6ae58403a3e2ee5b369e50d287c92bb9713f3b52))
+
+## [0.1.115](https://github.com/GaelleBriet/memo-patte-vue/compare/memo-patte-v0.1.114...memo-patte-v0.1.115) (2026-10-24)
+
+
+### ✨ Fonctionnalités
+
+* **purge:** supprimer à 7 jours, sans e-mail, un compte dont l'adresse n'a jamais été confirmée ([bb4f838](https://github.com/GaelleBriet/memo-patte-vue/commit/bb4f838553f7ed73b486868a01f4dc5e05ba2ada))
+* **purge:** supprimer à J+7 sans e-mail un compte à l'adresse jamais confirmée ([2c725d6](https://github.com/GaelleBriet/memo-patte-vue/commit/2c725d6b9d6d2073c9d908d9ede494b43e9db7e2))
+
+
+### 🐛 Corrections
+
+* **auth:** les tables de codes d'erreur ne lisent plus les noms du prototype ([1273109](https://github.com/GaelleBriet/memo-patte-vue/commit/127310942c7dbc97dd7001151770ac86b28dfc31))
+* **auth:** ne lire que les codes propres à la table des échecs Google ([52e078b](https://github.com/GaelleBriet/memo-patte-vue/commit/52e078b9911e7ba240afc9d76d133f1e42b8efb9))
+* **auth:** ne lire que les codes propres à la table des raisons ([0f5674f](https://github.com/GaelleBriet/memo-patte-vue/commit/0f5674f400618e45e58e2b03da49eb828adf922a))
+* **moteur:** « Changer la date » garde la dose visée par la prise ([008c755](https://github.com/GaelleBriet/memo-patte-vue/commit/008c755660b3b69ada3e75e80543a591a8f7c44e))
+* **moteur:** juger la date choisie contre l'instant du « Modifier », pas la grille héritée ([4f83884](https://github.com/GaelleBriet/memo-patte-vue/commit/4f83884546eb56747d06e1dfc967b9a6ce838376))
+* **moteur:** la date choisie par « Modifier » se juge contre l'instant du « Modifier », pas contre la date de grille héritée ([757e41f](https://github.com/GaelleBriet/memo-patte-vue/commit/757e41ffa6308dff8b2bce228753afa7f35274c5))
+* **purge:** passer les suppressions annoncées avant les adresses non confirmées ([f39a60e](https://github.com/GaelleBriet/memo-patte-vue/commit/f39a60e12b5d8ef2f559e8042d555d2b3610ea06))
+* **purge:** supprimer les plus anciennes d'abord à rang égal et figer l'ordre des rangs ([b85674b](https://github.com/GaelleBriet/memo-patte-vue/commit/b85674b794a9e7c63a030e4eed553057767c8195))
+
+## [0.1.114](https://github.com/GaelleBriet/memo-patte-vue/compare/memo-patte-v0.1.113...memo-patte-v0.1.114) (2026-10-24)
+
+
+### ✨ Fonctionnalités
+
+* **traitements:** « En plus » ou « Remplace celle du … » au lieu de deviner, la carte vise sa dose ([403c59f](https://github.com/GaelleBriet/memo-patte-vue/commit/403c59f48d776c1ff40760409cb10ca028ba5f5e))
+
+
+### 🐛 Corrections
+
+* **export:** le message dit où retrouver le fichier (app Fichiers) ([5ff069b](https://github.com/GaelleBriet/memo-patte-vue/commit/5ff069bc3cc173a8978a4905e095157bce871c11))
+* **moteur:** « Changer la date » garde une prise en plus en plus, à plusieurs heures aussi ([b4a834e](https://github.com/GaelleBriet/memo-patte-vue/commit/b4a834ed0c8f6b4433e69d35ff4d7d4bcf6bc4c4))
+* **moteur:** « Remplace » s'écrit même après une prise en plus du jour ([b124ecc](https://github.com/GaelleBriet/memo-patte-vue/commit/b124ecc20bc77ac847aca7f9774533e9442433ef))
+* **moteur:** la question se borne à la première échéance, jamais à la date de début ([ec9fc8f](https://github.com/GaelleBriet/memo-patte-vue/commit/ec9fc8f98549239fb50e2323a8ea2d2126959619))
+* **settings:** dire où retrouver l’export dans l’app Fichiers ([4e66b5f](https://github.com/GaelleBriet/memo-patte-vue/commit/4e66b5f0ccab775be5343a29f8f182e98f8241d4))
+* **traitements:** « à faire » ouvre le calendrier de la fiche pour la dose de sa ligne ([1ee5cc2](https://github.com/GaelleBriet/memo-patte-vue/commit/1ee5cc246bd77fb41ae4db80d9f56d32445f115b))
+* **traitements:** « À faire » ouvre le calendrier de la fiche, libellés à la ligne (suite de [#1240](https://github.com/GaelleBriet/memo-patte-vue/issues/1240)) ([f313d1a](https://github.com/GaelleBriet/memo-patte-vue/commit/f313d1a84b11bf5f911e29b15986f2c96f031347))
+* **traitements:** l'aide de « remplace » donne jour et heure de la prochaine dose ([d12d1f4](https://github.com/GaelleBriet/memo-patte-vue/commit/d12d1f46cf59b183c09ff4530dcc1391a931bd94))
+* **traitements:** le libellé long d'un choix de « cette prise » passe à la ligne ([552d11c](https://github.com/GaelleBriet/memo-patte-vue/commit/552d11c319767bfd474b03fab69a2811ce1e4c32))
+* **traitements:** poser « cette prise » depuis « à faire », aujourd'hui toujours choisissable ([ebf8d7b](https://github.com/GaelleBriet/memo-patte-vue/commit/ebf8d7b561c15a5744096952c5c83c076b8fd8f1))
+* **treatments:** à plusieurs heures, notification et « À faire » lisent la borne de la fiche ([d5e8836](https://github.com/GaelleBriet/memo-patte-vue/commit/d5e8836a40404aea3e15c11ac1b19cafa62dba3a))
+* **treatments:** la feuille du soin nomme l'échéance de sa notification, même oubliée ([8a194f9](https://github.com/GaelleBriet/memo-patte-vue/commit/8a194f9415ab002d480bebe284db1d233fde9ceb))
+
+## [0.1.113](https://github.com/GaelleBriet/memo-patte-vue/compare/memo-patte-v0.1.112...memo-patte-v0.1.113) (2026-10-24)
+
+
+### 🐛 Corrections
+
+* **moteur:** un report redéplacé puis un « Modifier » ne vident plus la date choisie ([f3f3752](https://github.com/GaelleBriet/memo-patte-vue/commit/f3f3752e4ed5063b5292fb77a9cfb574d3bb7d01))
+* **sync:** journaliser en développement le message d'une lecture ratée de la restauration ([d846d9a](https://github.com/GaelleBriet/memo-patte-vue/commit/d846d9a85cf379ecbdc158222cc39a7ab51a85ac))
+* **sync:** journaliser en développement le message d'une lecture ratée de la restauration ([947cf6a](https://github.com/GaelleBriet/memo-patte-vue/commit/947cf6afc2ec620e83ee36a9c9277d7fe96163be))
+
+## [0.1.112](https://github.com/GaelleBriet/memo-patte-vue/compare/memo-patte-v0.1.111...memo-patte-v0.1.112) (2026-10-24)
+
+
+### ✨ Fonctionnalités
+
+* **auth:** garder l'adresse, l'étape et le code pendant la visite de l'aide ([5ae5de3](https://github.com/GaelleBriet/memo-patte-vue/commit/5ae5de3328d6a544c88d11d90ebabc76ee2192b1))
+* **auth:** garder l'adresse, l'étape et le code pendant la visite de l'aide ([3113c2d](https://github.com/GaelleBriet/memo-patte-vue/commit/3113c2df9d0441ccaa004bc141969b7d71dc7fab))
+
+
+### 🐛 Corrections
+
+* **auth:** borner à 20 s l'attente du sélecteur de compte Google ([b29dd15](https://github.com/GaelleBriet/memo-patte-vue/commit/b29dd1523f857b219b6bd3e915b6d17d21b37794))
+* **auth:** garde de la visite de l'aide réduite à l'étape du code, double toucher sans perte ([ab24437](https://github.com/GaelleBriet/memo-patte-vue/commit/ab24437a1722b5ca753c57df69b9bc2b39eb45be))
+* **auth:** journaliser seulement le résumé de l'erreur Google en dev ([c701761](https://github.com/GaelleBriet/memo-patte-vue/commit/c701761a9b74ec7edc2793b40aeb2be97dcdee01))
+* **auth:** la connexion Google ne reste plus bloquée sur « Connexion en cours » ([3212602](https://github.com/GaelleBriet/memo-patte-vue/commit/321260233a9d1eba664af1a9feadb003d023fcc2))
+* **auth:** ne plus borner le choix du compte Google, seulement l'initialisation ([a7a127e](https://github.com/GaelleBriet/memo-patte-vue/commit/a7a127efa71fb1a161713dae0a66c8eb3f08e447))
+* **auth:** ne plus rendre le plugin Capacitor à une promesse ([e27ff02](https://github.com/GaelleBriet/memo-patte-vue/commit/e27ff0252ee742aabf99c0b291bc8ec7349a108f))
+
+## [0.1.111](https://github.com/GaelleBriet/memo-patte-vue/compare/memo-patte-v0.1.110...memo-patte-v0.1.111) (2026-10-24)
+
+
+### 🐛 Corrections
+
+* **parametres:** ramener la flèche de l'aide à Changer l'adresse e-mail ([86f206a](https://github.com/GaelleBriet/memo-patte-vue/commit/86f206a7a429513422dd85c8cc57e857582b0dac))
+* **parametres:** ramener la flèche de l'aide à Changer l'adresse e-mail ([78775b1](https://github.com/GaelleBriet/memo-patte-vue/commit/78775b1849dc3e35301cc17735b417639454d3ef))
+
+## [0.1.110](https://github.com/GaelleBriet/memo-patte-vue/compare/memo-patte-v0.1.109...memo-patte-v0.1.110) (2026-10-24)
+
+
+### ✨ Fonctionnalités
+
+* **parametres:** sous-titres de la rubrique Sauvegarde ([2c22974](https://github.com/GaelleBriet/memo-patte-vue/commit/2c229742e357d1efa68a1c0d36f70ebc9198b6a9))
+* **parametres:** sous-titres de la rubrique Sauvegarde selon l'état de la sauvegarde ([b528dc2](https://github.com/GaelleBriet/memo-patte-vue/commit/b528dc21290eb6849221dd92a433c06a758e9730))
+
+
+### 🐛 Corrections
+
+* **parametres:** horloge locale du test, gratuit sans requête, spec et JSDoc ([062b42d](https://github.com/GaelleBriet/memo-patte-vue/commit/062b42dfcfed237aa50d087a9f2eb70923b5d31c))
+* **settings:** la flèche d'Aide et contact ramène à Sauvegarde quand on en vient ([3dc7f5b](https://github.com/GaelleBriet/memo-patte-vue/commit/3dc7f5bcff8455938f8f6b253fac2cc5f3f5d683))
+* **settings:** la flèche d'Aide et contact ramène à Sauvegarde quand on en vient ([f82706b](https://github.com/GaelleBriet/memo-patte-vue/commit/f82706b8ec2acee33baefb37b2baaf216e97b4a4)), closes [#1207](https://github.com/GaelleBriet/memo-patte-vue/issues/1207)
+* **synchro:** ne démarquer les descendants que si le parent avait échoué avant d'arriver ([#1209](https://github.com/GaelleBriet/memo-patte-vue/issues/1209)) ([faabde4](https://github.com/GaelleBriet/memo-patte-vue/commit/faabde466df9e249bb837ac075a79f0c987d60e8))
+* **synchro:** raison de chaque marque, seuls les enfants refusés avec leur ancêtre repartent ([#1209](https://github.com/GaelleBriet/memo-patte-vue/issues/1209)) ([d077d5d](https://github.com/GaelleBriet/memo-patte-vue/commit/d077d5dae5388cbb641c465cab843ee8b0890f40))
+* **synchro:** un enfant refusé repart quand son parent arrive, marque posée en une requête ([#1209](https://github.com/GaelleBriet/memo-patte-vue/issues/1209)) ([5426d22](https://github.com/GaelleBriet/memo-patte-vue/commit/5426d222e4c654690a5679825c5b29a1af86f76e))
+* **synchro:** un enfant refusé repart quand son parent arrive, marque posée en une requête ([#1209](https://github.com/GaelleBriet/memo-patte-vue/issues/1209)) ([f27594f](https://github.com/GaelleBriet/memo-patte-vue/commit/f27594f37911591cb058a3e843b90af268e94132))
+
+## [0.1.109](https://github.com/GaelleBriet/memo-patte-vue/compare/memo-patte-v0.1.108...memo-patte-v0.1.109) (2026-10-24)
+
+
+### ✨ Fonctionnalités
+
+* **synchro:** garder l'élément refusé pour toujours et l'afficher dans Paramètres › Sauvegarde ([28d2c15](https://github.com/GaelleBriet/memo-patte-vue/commit/28d2c15a9738f93de75558230d3286f30b401844))
+
+
+### 🐛 Corrections
+
+* **synchro:** refuser l'enfant avec son parent seulement sur une clé étrangère manquante ([e6f79fb](https://github.com/GaelleBriet/memo-patte-vue/commit/e6f79fb188273f585469fed407d290d1af09b49a))
+
+## [0.1.108](https://github.com/GaelleBriet/memo-patte-vue/compare/memo-patte-v0.1.107...memo-patte-v0.1.108) (2026-10-24)
+
+
+### ✨ Fonctionnalités
+
+* avertir un compte confirmé sans achat, attendre gaelle pour une adresse non confirmée ([68a53c5](https://github.com/GaelleBriet/memo-patte-vue/commit/68a53c525ec583c858e32bbd0821cb3e27e6a465))
+* fonction inactive-accounts de purge des comptes, à blanc par défaut ([aa7136e](https://github.com/GaelleBriet/memo-patte-vue/commit/aa7136e07859f072c6da98deaffed96b107c663c))
+* **parametres:** première sauvegarde et états de la sauvegarde cloud (avance [#83](https://github.com/GaelleBriet/memo-patte-vue/issues/83)) ([24990c2](https://github.com/GaelleBriet/memo-patte-vue/commit/24990c25373569a8f9e6fb8b14f87a53f9915716))
+* purge des comptes plus inactifs, à blanc par défaut ([#426](https://github.com/GaelleBriet/memo-patte-vue/issues/426)) ([ca29929](https://github.com/GaelleBriet/memo-patte-vue/commit/ca29929a6884471c70251462c691d70eccf509ee))
+* table des avis de purge et liste des comptes inactifs par étape ([6c91a8e](https://github.com/GaelleBriet/memo-patte-vue/commit/6c91a8e7a3f8315f1dcf48eaa24cd9208d2721a3))
+
+
+### 🐛 Corrections
+
+* **a11y:** mise en page petit écran et police agrandie (avance [#51](https://github.com/GaelleBriet/memo-patte-vue/issues/51)) ([4761898](https://github.com/GaelleBriet/memo-patte-vue/commit/4761898f85b6369c041c485256d45b3a6b2c0fa2))
+* effacer de nouveau le client revenuecat une fois le compte supprimé ([58caf4d](https://github.com/GaelleBriet/memo-patte-vue/commit/58caf4db4c5e9a828da8d43238f6109b24b424dd))
+* **parametres:** reprendre le suivi de la première sauvegarde au retour au premier plan ([bee6479](https://github.com/GaelleBriet/memo-patte-vue/commit/bee6479113a2f152f16201c0397203f7b6d052f9)), closes [#83](https://github.com/GaelleBriet/memo-patte-vue/issues/83)
+* **parametres:** sauvegarde illisible, photos hors ligne et relecture limitée ([aa3c90e](https://github.com/GaelleBriet/memo-patte-vue/commit/aa3c90eda965fd899728c638bc05b49da44de00f)), closes [#83](https://github.com/GaelleBriet/memo-patte-vue/issues/83)
+* purge plus prudente après relecture (jour j entier, revenuecat toujours relu, pause, lot) ([8ff5fdd](https://github.com/GaelleBriet/memo-patte-vue/commit/8ff5fdd236eb4211e9d426a2f1d73fba409b4793))
+* refuser une clé revenuecat invalide en mode appliquer, préciser le jour de suppression ([c4c50f5](https://github.com/GaelleBriet/memo-patte-vue/commit/c4c50f560b6d7f512005b48110bbc1562b065709))
+* **sync:** oublier la dernière sauvegarde au départ du compte et à la restauration ([5eac9e4](https://github.com/GaelleBriet/memo-patte-vue/commit/5eac9e4d1c7d1c8baa9cffbf2539f242736c010f)), closes [#83](https://github.com/GaelleBriet/memo-patte-vue/issues/83)
+
 ## [0.1.107](https://github.com/GaelleBriet/memo-patte-vue/compare/memo-patte-v0.1.106...memo-patte-v0.1.107) (2026-10-23)
 
 

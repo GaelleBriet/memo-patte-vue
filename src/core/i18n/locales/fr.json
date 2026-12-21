@@ -588,6 +588,14 @@
         "back": "Retour au choix du jour",
         "hourTitle": "À quelle heure ?",
         "hourSubtitle": "{name} · {animal} · {date}",
+        "earlierHelp": "Pour une dose plus ancienne, passe par le bandeau des doses non renseignées.",
+        "question": {
+          "title": "Cette prise",
+          "extra": "En plus",
+          "replaces": "Remplace celle du {due}",
+          "replacesHelp": "Donnée le {given} pour la dose du {due} · prochaine dose le {next}",
+          "replacesHelpLast": "Donnée le {given} pour la dose du {due}"
+        },
         "hour": {
           "pending": "Dose de {time} · pas encore notée",
           "given": "Dose de {time} · déjà notée",
@@ -675,7 +683,7 @@
         "undoMoveChange": "Annuler le changement de date du report",
         "shiftRemoved": "Décalage supprimé",
         "shiftRemovedWeekday": "Décalage supprimé. Les doses suivantes reviennent au {weekday}.",
-        "shiftRemovedOn": "Décalage supprimé. Prochaine dose le {date}.",
+        "shiftRemovedOn": "Décalage supprimé. Les doses suivantes reprennent le {date}.",
         "undoShiftRemoved": "Annuler la suppression du décalage",
         "notDueRemoved": "Réponse du {date} supprimée",
         "undoNotDueRemoved": "Annuler la suppression de la réponse du {date}"
@@ -689,7 +697,8 @@
         "shiftLaterDose": "Une dose plus lointaine est déjà notée.",
         "removeMoveLaterLine": "Une dose plus lointaine est déjà reportée. Supprime d’abord son report.",
         "shiftMoveOffRhythm": "Supprime d’abord le report du {date}.",
-        "shiftMovePastNext": "Change d’abord la date du report."
+        "shiftMovePastNext": "Change d’abord la date du report.",
+        "arrivalShared": "Supprime d’abord le report du {date}."
       }
     },
     "unlogged": {
@@ -1277,6 +1286,7 @@
           "purchases": "L’historique d’achat chez Google Play"
         },
         "subscription": "Supprimer ton compte ne résilie pas ton abonnement Google Play.",
+        "lifetime": "Supprimer ton compte ne rembourse pas ton achat à vie.",
         "continue": "Continuer",
         "cancel": "Annuler",
         "identity": {
@@ -1331,8 +1341,50 @@
         "export": "Exporter une copie",
         "exportHint": "Vers Google Drive, un e-mail ou un ordinateur"
       },
-      "plus": "MémoPatte Plus ajoutera une sauvegarde cloud garantie, photos comprises, et la restaurera sur un nouveau téléphone.",
-      "discoverPlus": "Découvrir MémoPatte Plus"
+      "plus": "MémoPatte Plus ajoute une sauvegarde cloud garantie, photos comprises, et la restaure sur un nouveau téléphone.",
+      "discoverPlus": "Découvrir MémoPatte Plus",
+      "cloud": {
+        "saved": {
+          "title": "Dernière sauvegarde : {when}",
+          "hint": "Sauvegarde et restauration garanties."
+        },
+        "minutesAgo": "il y a {n} min",
+        "firstBackup": {
+          "title": "Première sauvegarde en cours",
+          "count": "{done} élément sur {total} | {done} élément sur {total} | {done} éléments sur {total}"
+        },
+        "refused": "Un élément n’a pas pu être sauvegardé | {n} éléments n’ont pas pu être sauvegardés",
+        "refusedHelp": "{text} · Contacter l’aide",
+        "waitingNetwork": {
+          "title": "En attente de réseau",
+          "hint": "La sauvegarde reprend dès que ce téléphone est connecté à Internet."
+        },
+        "interrupted": {
+          "title": "Reconnecte-toi pour reprendre la sauvegarde",
+          "hint": "Interrompue depuis {when}. Rien n’est perdu.",
+          "hintSessionReset": "La session enregistrée n’a pas pu être lue. Reconnecte-toi ; si ça se reproduit, redémarre ton téléphone. Rien n’est perdu.",
+          "signIn": "Se reconnecter",
+          "exportHint": "Conseillé tant que la sauvegarde est interrompue"
+        },
+        "restorePending": {
+          "title": "Restauration en attente",
+          "hint": "Ta sauvegarde cloud attend ton choix : fusionner avec le carnet de ce téléphone, ou le remplacer.",
+          "choose": "Choisir"
+        },
+        "photos": {
+          "label": "Photos sauvegardées",
+          "value": "Oui"
+        },
+        "eraseHint": "Ta sauvegarde cloud n’est pas touchée",
+        "paused": {
+          "title": "Ta sauvegarde cloud est en pause",
+          "hint": "Tes carnets restent sur ton téléphone.",
+          "action": "Réactiver Plus",
+          "actionLabel": "Réactiver MémoPatte Plus",
+          "risk": "Depuis la pause, tes changements ne sont plus sauvegardés : si ce téléphone est perdu, ils peuvent l’être aussi.",
+          "kept": "Ta dernière sauvegarde est conservée jusqu’au {date}. Réactive Plus pour reprendre là où elle s’était arrêtée."
+        }
+      }
     },
     "erase": {
       "screenTitle": "Effacer les données",
@@ -1345,7 +1397,7 @@
       "signOut": "Cet appareil sera déconnecté de ton compte.",
       "copy": "Avant d’effacer, exporte une copie de ton carnet.",
       "reminders": "Plus aucun rappel ne sonnera sur ce téléphone.",
-      "exports": "Les exports enregistrés dans Documents › MémoPatte restent sur le téléphone.",
+      "exports": "Les exports restent sur le téléphone, dans l’app Fichiers, dossier Documents › MémoPatte.",
       "restart": "Après l’effacement, MémoPatte redémarre comme au premier lancement.",
       "continue": "Continuer",
       "cancel": "Annuler",
@@ -1443,12 +1495,12 @@
       "shareTitle": "Partager via",
       "success": "Données exportées",
       "saved": {
-        "json": "Export JSON enregistré dans Documents › MémoPatte",
-        "csv": "Export CSV enregistré dans Documents › MémoPatte"
+        "json": "Export JSON enregistré. Retrouve-le dans l’app Fichiers, dossier Documents › MémoPatte.",
+        "csv": "Export CSV (ZIP) enregistré. Retrouve-le dans l’app Fichiers, dossier Documents › MémoPatte."
       },
       "open": "Ouvrir",
       "openLabel": {
-        "csv": "Ouvrir l’export CSV"
+        "csv": "Ouvrir l’export CSV (ZIP)"
       },
       "openFailed": "Aucune app n’a pu ouvrir ce fichier. Il reste dans Documents › MémoPatte.",
       "storage": {
@@ -1479,6 +1531,7 @@
         "invalid": "Ce fichier n’est pas un export MémoPatte.",
         "newer": "Cet export vient d’une version plus récente de l’app.",
         "outOfRange": "Ce fichier contient une valeur hors limites : 200 kg maximum pour un poids, 365 pour une fréquence.",
+        "future": "Une date de ce fichier est dans le futur.",
         "nameTooLong": "Un nom de ce fichier dépasse {max} caractères.",
         "reattached": "Ce fichier rattache une entrée de ton carnet à un autre animal.",
         "failed": "L’import n’a pas abouti. Tes données n’ont pas changé."
@@ -1508,6 +1561,7 @@
         "count": "{done} élément sur {total} | {done} élément sur {total} | {done} éléments sur {total}"
       },
       "offline": "La restauration reprendra dès le retour du réseau. Rien n’est perdu.",
+      "sessionExpired": "Ta connexion a expiré. Reconnecte-toi pour reprendre la restauration. Rien n’est perdu.",
       "later": "Plus tard"
     },
     "csv": {
@@ -1611,7 +1665,7 @@
       "fileNamePrefix": "carnet",
       "shareTitle": "Partager via",
       "success": "PDF exporté",
-      "saved": "PDF enregistré dans Documents › MémoPatte",
+      "saved": "PDF enregistré. Retrouve-le dans l’app Fichiers, dossier Documents › MémoPatte.",
       "openLabel": "Ouvrir le PDF",
       "status": {
         "overdue": "En retard",
@@ -1629,6 +1683,9 @@
       "vaccinations": {
         "title": "Vaccins",
         "empty": "Aucun vaccin enregistré."
+      },
+      "finishedTreatments": {
+        "title": "Traitements terminés"
       },
       "treatments": {
         "title": "Traitements",
@@ -1673,13 +1730,28 @@
     }
   },
   "auth": {
+    "session": {
+      "reset": "Connexion fermée : la session n’a pas pu être lue. Ton carnet reste sur ce téléphone."
+    },
     "intro": "Un compte MémoPatte sert à garder tes carnets en sécurité dans le cloud et à les retrouver sur tous tes appareils.",
     "signIn": {
       "title": "Connexion",
       "submit": "Se connecter",
       "loading": "Connexion en cours…",
       "toggle": "Pas encore de compte ?",
-      "toggleAction": "Créer un compte"
+      "toggleAction": "Créer un compte",
+      "existingData": {
+        "title": "Ce téléphone a déjà un carnet",
+        "body": "En te connectant, le carnet de ce téléphone et celui du compte seront réunis : animaux, soins et rappels des deux. Se déconnecter ensuite ne les séparera pas. Ne te connecte que sur ton propre téléphone.",
+        "cancel": "Annuler",
+        "continue": "Continuer"
+      },
+      "sendLocal": {
+        "title": "Envoyer le carnet de ce téléphone dans ton compte ?",
+        "body": "Le carnet de {name} sera sauvegardé dans le cloud de ce compte. | Les carnets de tes {n} animaux seront sauvegardés dans le cloud de ce compte.",
+        "cancel": "Annuler",
+        "confirm": "Envoyer"
+      }
     },
     "signUp": {
       "title": "Créer un compte",
@@ -1691,7 +1763,9 @@
       "emailBody": "Il sert à retrouver ton carnet et à sécuriser ton compte."
     },
     "google": {
-      "continue": "Continuer avec Google"
+      "continue": "Continuer avec Google",
+      "signedIn": "Connexion avec Google réussie.",
+      "cancelled": "Connexion annulée."
     },
     "accountFirst": {
       "title": "Étape 1 sur 2",
@@ -1789,7 +1863,7 @@
       "annual": {
         "label": "Plus annuel",
         "price": "{price}/an",
-        "detail": "≈ 44 % d’économie vs mensuel",
+        "detail": "≈ 46 % d’économie vs mensuel",
         "terms": "Renouvellement automatique chaque année. Annulable à tout moment dans Google Play — accès conservé jusqu’à la fin de la période payée.",
         "submit": "Continuer avec Plus annuel — {price}"
       },
@@ -1797,7 +1871,7 @@
         "label": "À vie",
         "price": "{price}",
         "detail": "Paiement unique, pour toujours.",
-        "terms": "Paiement unique de {price}. Pas d’abonnement, rien à renouveler.",
+        "terms": "Paiement unique de {price}. Pas d’abonnement, rien à renouveler. Sauvegarde cloud et photos incluses tant que MémoPatte Plus existe.",
         "submit": "Continuer avec Plus à vie — {price}"
       },
       "pending": "Les offres s’affichent dès que Google Play répond.",
@@ -1828,7 +1902,7 @@
     },
     "success": {
       "title": "Bienvenue dans Plus",
-      "body": "La sauvegarde de ton carnet arrive très vite.",
+      "body": "La sauvegarde de ton carnet commence maintenant, photos comprises.",
       "back": "Retour"
     },
     "cancelled": {
@@ -1852,7 +1926,10 @@
         "annual": "Plus annuel jusqu’au {date}",
         "lifetime": "Plus à vie",
         "expiredMonthly": "Plus mensuel — expiré",
-        "expiredAnnual": "Plus annuel — expiré"
+        "expiredAnnual": "Plus annuel — expiré",
+        "offered": "Plus offert jusqu’au {date}",
+        "offeredNoEnd": "Plus offert, sans date de fin",
+        "offeredEnded": "Plus offert — terminé"
       },
       "paused": {
         "body": "Ta sauvegarde cloud est en pause. Tes carnets restent sur ton téléphone.",

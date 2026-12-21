@@ -588,6 +588,14 @@
         "back": "Back to choosing the day",
         "hourTitle": "At what time?",
         "hourSubtitle": "{name} · {animal} · {date}",
+        "earlierHelp": "For an earlier dose, use the banner of doses not logged.",
+        "question": {
+          "title": "This dose",
+          "extra": "Extra dose",
+          "replaces": "Replaces the one due {due}",
+          "replacesHelp": "Given on {given} for the dose due {due} · next dose due {next}",
+          "replacesHelpLast": "Given on {given} for the dose due {due}"
+        },
         "hour": {
           "pending": "{time} dose · not logged yet",
           "given": "{time} dose · already logged",
@@ -675,7 +683,7 @@
         "undoMoveChange": "Undo the postponement date change",
         "shiftRemoved": "Move deleted",
         "shiftRemovedWeekday": "Move deleted. The following doses go back to {weekday}.",
-        "shiftRemovedOn": "Move deleted. Next dose on {date}.",
+        "shiftRemovedOn": "Move deleted. The following doses resume on {date}.",
         "undoShiftRemoved": "Undo deleting the move",
         "notDueRemoved": "Answer on {date} deleted",
         "undoNotDueRemoved": "Undo deleting the answer on {date}"
@@ -689,7 +697,8 @@
         "shiftLaterDose": "A later dose is already logged.",
         "removeMoveLaterLine": "A later dose is already postponed. Delete its postponement first.",
         "shiftMoveOffRhythm": "Delete the postponement to {date} first.",
-        "shiftMovePastNext": "Change the postponement date first."
+        "shiftMovePastNext": "Change the postponement date first.",
+        "arrivalShared": "Delete the postponement of the {date} dose first."
       }
     },
     "unlogged": {
@@ -1277,6 +1286,7 @@
           "purchases": "Purchase history with Google Play"
         },
         "subscription": "Deleting your account doesn’t cancel your Google Play subscription.",
+        "lifetime": "Deleting your account does not refund your lifetime purchase.",
         "continue": "Continue",
         "cancel": "Cancel",
         "identity": {
@@ -1331,8 +1341,50 @@
         "export": "Export a copy",
         "exportHint": "To Google Drive, an email or a computer"
       },
-      "plus": "MémoPatte Plus will add a guaranteed cloud backup, photos included, and restore it on a new phone.",
-      "discoverPlus": "Explore MémoPatte Plus"
+      "plus": "MémoPatte Plus adds a guaranteed cloud backup, photos included, and restores it on a new phone.",
+      "discoverPlus": "Explore MémoPatte Plus",
+      "cloud": {
+        "saved": {
+          "title": "Last backup: {when}",
+          "hint": "Backup and restore guaranteed."
+        },
+        "minutesAgo": "{n} min ago",
+        "firstBackup": {
+          "title": "First backup in progress",
+          "count": "{done} of {total} items"
+        },
+        "refused": "One item couldn’t be backed up | {n} items couldn’t be backed up",
+        "refusedHelp": "{text} · Contact support",
+        "waitingNetwork": {
+          "title": "Waiting for network",
+          "hint": "Backup resumes as soon as this phone is online."
+        },
+        "interrupted": {
+          "title": "Sign back in to resume backup",
+          "hint": "Interrupted since {when}. Nothing is lost.",
+          "hintSessionReset": "The saved session could not be read. Sign in again; if it happens again, restart your phone. Nothing is lost.",
+          "signIn": "Sign in again",
+          "exportHint": "Recommended while backup is interrupted"
+        },
+        "restorePending": {
+          "title": "Restore pending",
+          "hint": "Your cloud backup is waiting for your choice: merge with the health record on this phone, or replace it.",
+          "choose": "Choose"
+        },
+        "photos": {
+          "label": "Photos backed up",
+          "value": "Yes"
+        },
+        "eraseHint": "Your cloud backup is not affected",
+        "paused": {
+          "title": "Your cloud backup is paused",
+          "hint": "Your health records stay on your phone.",
+          "action": "Reactivate Plus",
+          "actionLabel": "Reactivate MémoPatte Plus",
+          "risk": "Since the pause, your changes are no longer backed up: if this phone is lost, they may be too.",
+          "kept": "Your last backup is kept until {date}. Reactivate Plus to pick up where it left off."
+        }
+      }
     },
     "erase": {
       "screenTitle": "Erase data",
@@ -1345,7 +1397,7 @@
       "signOut": "This device will be signed out of your account.",
       "copy": "Before erasing, export a copy of your health record.",
       "reminders": "No more reminders will ring on this phone.",
-      "exports": "Exports saved in Documents › MémoPatte stay on the phone.",
+      "exports": "Exports stay on the phone, in the Files app, in Documents › MémoPatte.",
       "restart": "After erasing, MémoPatte restarts as on first launch.",
       "continue": "Continue",
       "cancel": "Cancel",
@@ -1443,12 +1495,12 @@
       "shareTitle": "Share via",
       "success": "Data exported",
       "saved": {
-        "json": "JSON export saved to Documents › MémoPatte",
-        "csv": "CSV export saved to Documents › MémoPatte"
+        "json": "JSON export saved. Find it in the Files app, in Documents › MémoPatte.",
+        "csv": "CSV export (ZIP) saved. Find it in the Files app, in Documents › MémoPatte."
       },
       "open": "Open",
       "openLabel": {
-        "csv": "Open the CSV export"
+        "csv": "Open the CSV export (ZIP)"
       },
       "openFailed": "No app could open this file. It’s still in Documents › MémoPatte.",
       "storage": {
@@ -1479,6 +1531,7 @@
         "invalid": "This file isn’t a MémoPatte export.",
         "newer": "This export comes from a newer version of the app.",
         "outOfRange": "This file has a value out of range: 200 kg at most for a weight, 365 for a frequency.",
+        "future": "A date in this file is in the future.",
         "nameTooLong": "A name in this file is longer than {max} characters.",
         "reattached": "This file moves an entry in your health record to another pet.",
         "failed": "The import didn’t go through. Your data hasn’t changed."
@@ -1508,6 +1561,7 @@
         "count": "{done} of {total} items"
       },
       "offline": "Restoring will resume when you’re back online. Nothing is lost.",
+      "sessionExpired": "Your session has expired. Sign in again to resume the restore. Nothing is lost.",
       "later": "Not now"
     },
     "csv": {
@@ -1611,7 +1665,7 @@
       "fileNamePrefix": "health-record",
       "shareTitle": "Share via",
       "success": "PDF exported",
-      "saved": "PDF saved to Documents › MémoPatte",
+      "saved": "PDF saved. Find it in the Files app, in Documents › MémoPatte.",
       "openLabel": "Open the PDF",
       "status": {
         "overdue": "Overdue",
@@ -1629,6 +1683,9 @@
       "vaccinations": {
         "title": "Vaccines",
         "empty": "No vaccines recorded."
+      },
+      "finishedTreatments": {
+        "title": "Finished treatments"
       },
       "treatments": {
         "title": "Treatments",
@@ -1673,13 +1730,28 @@
     }
   },
   "auth": {
+    "session": {
+      "reset": "Signed out: the session could not be read. Your health record stays on this phone."
+    },
     "intro": "A MémoPatte account keeps your health records safe in the cloud and available on all your devices.",
     "signIn": {
       "title": "Sign in",
       "submit": "Sign in",
       "loading": "Signing in…",
       "toggle": "No account yet?",
-      "toggleAction": "Create an account"
+      "toggleAction": "Create an account",
+      "existingData": {
+        "title": "This phone already has a health record",
+        "body": "Signing in brings together this phone’s health record and the account’s: animals, care and reminders from both. Signing out afterwards will not separate them. Only sign in on your own phone.",
+        "cancel": "Cancel",
+        "continue": "Continue"
+      },
+      "sendLocal": {
+        "title": "Send this phone’s health record to your account?",
+        "body": "{name}’s health record will be backed up in this account’s cloud. | Your {n} animals’ health records will be backed up in this account’s cloud.",
+        "cancel": "Cancel",
+        "confirm": "Send"
+      }
     },
     "signUp": {
       "title": "Create an account",
@@ -1691,7 +1763,9 @@
       "emailBody": "It’s used to recover your health record and secure your account."
     },
     "google": {
-      "continue": "Continue with Google"
+      "continue": "Continue with Google",
+      "signedIn": "Signed in with Google.",
+      "cancelled": "Sign-in canceled."
     },
     "accountFirst": {
       "title": "Step 1 of 2",
@@ -1742,7 +1816,7 @@
     "passwordReset": {
       "link": "Forgot password?",
       "title": "Forgot password",
-      "intro": "Enter your account’s address. An 8-digit code will be sent to it.",
+      "intro": "Enter your account’s address. An {length}-digit code will be sent to it.",
       "send": "Get the code",
       "codeMessage": "Enter the {length}-digit code sent to {email}, then choose a new password.",
       "codeLabel": "Code received",
@@ -1789,7 +1863,7 @@
       "annual": {
         "label": "Annual Plus",
         "price": "{price}/year",
-        "detail": "≈ 44% cheaper than monthly",
+        "detail": "≈ 46% cheaper than monthly",
         "terms": "Renews automatically every year. Cancel any time in Google Play — access kept until the end of the paid period.",
         "submit": "Continue with Annual Plus — {price}"
       },
@@ -1797,7 +1871,7 @@
         "label": "Lifetime",
         "price": "{price}",
         "detail": "One-time payment, yours forever.",
-        "terms": "One-time payment of {price}. No subscription, nothing to renew.",
+        "terms": "One-time payment of {price}. No subscription, nothing to renew. Cloud backup and photos included for as long as MémoPatte Plus exists.",
         "submit": "Continue with Lifetime Plus — {price}"
       },
       "pending": "Offers appear as soon as Google Play responds.",
@@ -1828,7 +1902,7 @@
     },
     "success": {
       "title": "Welcome to Plus",
-      "body": "Your health record will be backed up very soon.",
+      "body": "Your health record backup starts now, photos included.",
       "back": "Back"
     },
     "cancelled": {
@@ -1852,7 +1926,10 @@
         "annual": "Annual Plus until {date}",
         "lifetime": "Lifetime Plus",
         "expiredMonthly": "Monthly Plus — expired",
-        "expiredAnnual": "Annual Plus — expired"
+        "expiredAnnual": "Annual Plus — expired",
+        "offered": "Plus, complimentary until {date}",
+        "offeredNoEnd": "Plus, complimentary, no end date",
+        "offeredEnded": "Plus, complimentary — ended"
       },
       "paused": {
         "body": "Your cloud backup is paused. Your health records stay on your phone.",

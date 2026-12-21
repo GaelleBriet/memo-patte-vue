@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BillingError, billingService, type BillingService } from '../service/billing.service'
 import { NO_PLUS, type PlusStatus } from '../logic/plus-status'
+import { PLUS_ENDED_AT_STORAGE_KEY } from '../logic/plus-pause-storage'
 import {
   NO_STORED_PLUS,
   readStoredPlusStatus,
@@ -185,6 +186,37 @@ describe('usePurchaseStore', () => {
     })
   })
 
+  describe('abonnement qui échoit en cours de session', () => {
+    const ENDING: PlusStatus = { plan: 'monthly', expiresAt: '2026-09-20T10:00:00Z' }
+
+    beforeEach(() => {
+      writeStoredPlusStatus(ENDING)
+    })
+
+    it('se lit « aucun » à la revérification qui suit l’échéance, même sans réseau', async () => {
+      service.fetchStatus.mockRejectedValueOnce(new BillingError('failed'))
+      const store = usePurchaseStore()
+      expect(store.status).toEqual(ENDING)
+      vi.setSystemTime(new Date('2026-09-21T10:00:00Z'))
+
+      await store.verifyKnownStatus()
+
+      expect(store.status).toEqual(NO_PLUS)
+      expect(store.expiredPlan).toBe('monthly')
+    })
+
+    it('reste Plus quand la revérification trouve un renouvellement', async () => {
+      const renewed: PlusStatus = { plan: 'monthly', expiresAt: '2026-10-20T10:00:00Z' }
+      service.fetchStatus.mockResolvedValueOnce(renewed)
+      const store = usePurchaseStore()
+      vi.setSystemTime(new Date('2026-09-21T10:00:00Z'))
+
+      await store.verifyKnownStatus()
+
+      expect(store.status).toEqual(renewed)
+    })
+  })
+
   it('n’invente aucun plan échu à qui n’a jamais payé, même après vérification', async () => {
     const store = usePurchaseStore()
 
@@ -317,12 +349,12 @@ describe('usePurchaseStore', () => {
 
   describe('loadOffers', () => {
     it('expose les offres', async () => {
-      service.listOffers.mockResolvedValueOnce([{ plan: 'annual', priceString: '9,99 €' }])
+      service.listOffers.mockResolvedValueOnce([{ plan: 'annual', priceString: '12,99 €' }])
       const store = usePurchaseStore()
 
       await expect(store.loadOffers()).resolves.toBe(true)
 
-      expect(store.offers).toEqual([{ plan: 'annual', priceString: '9,99 €' }])
+      expect(store.offers).toEqual([{ plan: 'annual', priceString: '12,99 €' }])
       expect(store.error).toBeNull()
     })
 
@@ -514,5 +546,247 @@ describe('usePurchaseStore — offre en attente d’un compte', () => {
 
     await expect(lent).resolves.toEqual(LIFETIME)
     expect(store.status).toEqual(LIFETIME)
+  })
+})
+
+describe('usePurchaseStore › sauvegarde en pause', () => {
+  const LAPSED: PlusStatus = { plan: 'monthly', expiresAt: new Date(2026, 8, 1, 10).toISOString() }
+
+  it('garde la date de fin 12 mois quand le souvenir de 30 jours est oublié', async () => {
+    writeStoredPlusStatus(LAPSED)
+    service.fetchStatus.mockResolvedValue(NO_PLUS)
+    await usePurchaseStore().verifyKnownStatus()
+    vi.setSystemTime(new Date(2026, 10, 15, 10))
+
+    setActivePinia(createPinia())
+    const relance = usePurchaseStore()
+
+    expect(relance.expiredPlan).toBeNull()
+    expect(relance.backupPause).toEqual({ keptUntil: '2027-09-01' })
+  })
+
+  it('n’est pas en pause avant l’expiration confirmée, ni pour qui n’a jamais payé', () => {
+    expect(usePurchaseStore().backupPause).toBeNull()
+  })
+
+  it('cesse la pause dès que Plus est réactivé', async () => {
+    writeStoredPlusStatus(LAPSED)
+    service.fetchStatus.mockResolvedValueOnce(NO_PLUS)
+    service.restore.mockResolvedValueOnce(ANNUAL)
+    const store = usePurchaseStore()
+    await store.verifyKnownStatus()
+
+    await store.restore()
+
+    expect(store.backupPause).toBeNull()
+    setActivePinia(createPinia())
+    expect(usePurchaseStore().backupPause).toBeNull()
+  })
+
+  describe('fin constatée pendant que l’app tourne', () => {
+    const ENDED = new Date(2026, 8, 14, 10)
+    const MONTHLY_ENDING: PlusStatus = { plan: 'monthly', expiresAt: ENDED.toISOString() }
+
+    beforeEach(() => {
+      vi.setSystemTime(new Date(2026, 8, 13, 10))
+    })
+
+    it('date la fin de l’échéance passée, pas du jour où l’app s’en aperçoit', async () => {
+      writeStoredPlusStatus(MONTHLY_ENDING)
+      service.fetchStatus.mockResolvedValueOnce(NO_PLUS)
+      const store = usePurchaseStore()
+      vi.setSystemTime(new Date(2026, 8, 17, 10))
+
+      await store.verifyKnownStatus()
+
+      expect(store.backupPause).toEqual({ keptUntil: '2027-09-14' })
+      expect(readStoredPlusStatus().subscriptionEndedAt).toBe(MONTHLY_ENDING.expiresAt)
+    })
+
+    it('compte les 30 jours de souvenir depuis la même fin que la pause', async () => {
+      writeStoredPlusStatus(MONTHLY_ENDING)
+      service.fetchStatus.mockResolvedValue(NO_PLUS)
+      const store = usePurchaseStore()
+      vi.setSystemTime(new Date(2026, 8, 17, 10))
+      await store.verifyKnownStatus()
+
+      vi.setSystemTime(new Date(2026, 9, 13, 11))
+      setActivePinia(createPinia())
+      expect(usePurchaseStore().expiredPlan).toBe('monthly')
+
+      vi.setSystemTime(new Date(2026, 9, 14, 11))
+      setActivePinia(createPinia())
+      const relance = usePurchaseStore()
+      expect(relance.expiredPlan).toBeNull()
+      expect(relance.backupPause).toEqual({ keptUntil: '2027-09-14' })
+    })
+
+    it('date la fin de la vraie échéance quand un renouvellement n’a pas été vu', async () => {
+      const realEnd = new Date(2026, 8, 14, 10)
+      vi.setSystemTime(new Date(2026, 7, 10, 10))
+      writeStoredPlusStatus({ plan: 'monthly', expiresAt: new Date(2026, 7, 14, 10).toISOString() })
+      service.fetchStatus.mockResolvedValueOnce({ ...NO_PLUS, endedAt: realEnd.toISOString() })
+      const store = usePurchaseStore()
+      vi.setSystemTime(new Date(2026, 8, 17, 10))
+
+      await store.verifyKnownStatus()
+
+      expect(store.backupPause).toEqual({ keptUntil: '2027-09-14' })
+      expect(readStoredPlusStatus().subscriptionEndedAt).toBe(realEnd.toISOString())
+      expect(localStorage.getItem(PLUS_ENDED_AT_STORAGE_KEY)).toBe(realEnd.toISOString())
+
+      vi.setSystemTime(new Date(2026, 9, 10, 10))
+      setActivePinia(createPinia())
+      expect(usePurchaseStore().expiredPlan).toBe('monthly')
+    })
+
+    it('une vérification suivante remplace une fin déjà retenue par la vraie échéance', async () => {
+      const realEnd = new Date(2026, 8, 14, 10)
+      vi.setSystemTime(new Date(2026, 7, 10, 10))
+      writeStoredPlusStatus({ plan: 'monthly', expiresAt: new Date(2026, 7, 14, 10).toISOString() })
+      service.fetchStatus
+        .mockResolvedValueOnce(NO_PLUS)
+        .mockResolvedValueOnce({ ...NO_PLUS, endedAt: realEnd.toISOString() })
+      const store = usePurchaseStore()
+      vi.setSystemTime(new Date(2026, 8, 17, 10))
+      await store.verifyKnownStatus()
+      expect(store.backupPause).toEqual({ keptUntil: '2027-08-14' })
+
+      vi.setSystemTime(new Date(2026, 8, 20, 10))
+      await store.verifyKnownStatus()
+
+      expect(store.backupPause).toEqual({ keptUntil: '2027-09-14' })
+      expect(readStoredPlusStatus().subscriptionEndedAt).toBe(realEnd.toISOString())
+    })
+
+    it('date la fin du constat quand l’accès est retiré avant son échéance', async () => {
+      writeStoredPlusStatus({ plan: 'annual', expiresAt: new Date(2027, 8, 1, 10).toISOString() })
+      service.fetchStatus.mockResolvedValueOnce(NO_PLUS)
+      const store = usePurchaseStore()
+      vi.setSystemTime(new Date(2026, 8, 17, 10))
+
+      await store.verifyKnownStatus()
+
+      expect(store.backupPause).toEqual({ keptUntil: '2027-09-17' })
+      expect(readStoredPlusStatus().subscriptionEndedAt).toBe(
+        new Date(2026, 8, 17, 10).toISOString(),
+      )
+    })
+
+    it('suit un abonnement de test de 5 minutes, échu app ouverte, rouverte, puis racheté', async () => {
+      const bought = new Date(2026, 9, 28, 14)
+      const testEnd = new Date(2026, 9, 28, 14, 5)
+      const TEST_MONTHLY: PlusStatus = { plan: 'monthly', expiresAt: testEnd.toISOString() }
+      vi.setSystemTime(bought)
+      service.purchase.mockResolvedValueOnce({ kind: 'purchased', status: TEST_MONTHLY })
+      service.fetchStatus.mockResolvedValue(NO_PLUS)
+      const store = usePurchaseStore()
+      await store.purchase('monthly')
+
+      vi.setSystemTime(new Date(2026, 9, 28, 14, 7))
+      await store.verifyKnownStatus()
+
+      expect(store.expiredPlan).toBe('monthly')
+      expect(store.backupPause).toEqual({ keptUntil: '2027-10-28' })
+      expect(readStoredPlusStatus().subscriptionEndedAt).toBe(TEST_MONTHLY.expiresAt)
+
+      vi.setSystemTime(new Date(2026, 9, 30, 14))
+      setActivePinia(createPinia())
+      const relance = usePurchaseStore()
+      await relance.verifyKnownStatus()
+
+      expect(relance.expiredPlan).toBe('monthly')
+      expect(relance.backupPause).toEqual({ keptUntil: '2027-10-28' })
+      expect(readStoredPlusStatus().subscriptionEndedAt).toBe(TEST_MONTHLY.expiresAt)
+
+      const rebought: PlusStatus = {
+        plan: 'monthly',
+        expiresAt: new Date(2026, 9, 30, 14, 5).toISOString(),
+      }
+      service.purchase.mockResolvedValueOnce({ kind: 'purchased', status: rebought })
+      await relance.purchase('monthly')
+
+      expect(relance.expiredPlan).toBeNull()
+      expect(relance.backupPause).toBeNull()
+      expect(readStoredPlusStatus()).toEqual(stored(rebought, 'monthly'))
+      expect(localStorage.getItem(PLUS_ENDED_AT_STORAGE_KEY)).toBeNull()
+
+      vi.setSystemTime(new Date(2026, 9, 30, 14, 20))
+      await relance.verifyKnownStatus()
+
+      expect(relance.backupPause).toEqual({ keptUntil: '2027-10-30' })
+      expect(localStorage.getItem(PLUS_ENDED_AT_STORAGE_KEY)).toBe(rebought.expiresAt)
+    })
+  })
+
+  it('ne lègue pas la pause du compte quitté', async () => {
+    writeStoredPlusStatus(LAPSED)
+    service.fetchStatus.mockResolvedValueOnce(NO_PLUS)
+    const store = usePurchaseStore()
+    await store.verifyKnownStatus()
+
+    store.reset()
+
+    expect(store.backupPause).toBeNull()
+    setActivePinia(createPinia())
+    expect(usePurchaseStore().backupPause).toBeNull()
+  })
+})
+
+describe('usePurchaseStore › droit offert', () => {
+  const FIN = new Date(2026, 9, 1, 9).toISOString()
+  const MOIS_OFFERT: PlusStatus = { plan: 'monthly', expiresAt: FIN, offered: true }
+
+  it('garde un droit offert en cours, sans le confondre avec un abonnement', async () => {
+    service.restore.mockResolvedValue(MOIS_OFFERT)
+    const store = usePurchaseStore()
+
+    await store.restore()
+
+    expect(store.status).toEqual(MOIS_OFFERT)
+    setActivePinia(createPinia())
+    expect(usePurchaseStore().status).toEqual(MOIS_OFFERT)
+  })
+
+  it('passe en pause à sa fin, et garde la sauvegarde douze mois comme un abonnement fini', async () => {
+    writeStoredPlusStatus(MOIS_OFFERT)
+    service.fetchStatus.mockResolvedValue(NO_PLUS)
+    vi.setSystemTime(new Date(2026, 9, 3, 9))
+    const store = usePurchaseStore()
+
+    await store.verifyKnownStatus()
+
+    expect(store.status).toEqual(NO_PLUS)
+    expect(store.expiredPlan).toBe('monthly')
+    expect(store.expiredOffered).toBe(true)
+    expect(store.backupPause).toEqual({ keptUntil: '2027-10-01' })
+    setActivePinia(createPinia())
+    expect(usePurchaseStore().expiredOffered).toBe(true)
+  })
+
+  it('ne dit pas offert un abonnement payé qui a pris fin', async () => {
+    writeStoredPlusStatus({ ...MOIS_OFFERT, offered: undefined })
+    service.fetchStatus.mockResolvedValue(NO_PLUS)
+    vi.setSystemTime(new Date(2026, 9, 3, 9))
+    const store = usePurchaseStore()
+
+    await store.verifyKnownStatus()
+
+    expect(store.expiredPlan).toBe('monthly')
+    expect(store.expiredOffered).toBe(false)
+  })
+
+  it('oublie le droit offert fini dès qu’un abonnement payé reprend', async () => {
+    writeStoredPlusStatus(MOIS_OFFERT)
+    service.fetchStatus.mockResolvedValueOnce(NO_PLUS)
+    service.restore.mockResolvedValueOnce(ANNUAL)
+    vi.setSystemTime(new Date(2026, 9, 3, 9))
+    const store = usePurchaseStore()
+    await store.verifyKnownStatus()
+
+    await store.restore()
+
+    expect(store.expiredOffered).toBe(false)
+    expect(readStoredPlusStatus()).not.toHaveProperty('lastSubscriptionOffered')
   })
 })

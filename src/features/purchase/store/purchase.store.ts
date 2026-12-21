@@ -8,13 +8,17 @@ import {
   type PurchaseOutcome,
 } from '../service/billing.service'
 import {
+  lapsedAt,
   NO_PLUS,
   subscriptionOf,
   type PlusStatus,
   type SubscriptionPlan,
 } from '../logic/plus-status'
+import { pausedBackupOf, type BackupPause } from '../logic/plus-pause'
+import { clearPlusEndedAt, readPlusEndedAt } from '../logic/plus-pause-storage'
 import {
   NO_STORED_PLUS,
+  offeredMemory,
   readStoredPlusStatus,
   writeStoredPlusStatus,
   type StoredPlusStatus,
@@ -23,27 +27,58 @@ import { track } from '@/core/analytics'
 import { errorSummary } from '@/shared/utils/error-summary'
 
 function remember(next: PlusStatus, previous: StoredPlusStatus): StoredPlusStatus {
-  if (next.plan !== 'none')
-    return { ...next, lastSubscription: subscriptionOf(next), subscriptionEndedAt: null }
-  const { lastSubscription, subscriptionEndedAt } = previous
+  if (next.plan !== 'none') {
+    const lastSubscription = subscriptionOf(next)
+    return {
+      ...next,
+      lastSubscription,
+      ...offeredMemory(lastSubscription !== null && next.offered),
+      subscriptionEndedAt: null,
+    }
+  }
+  const { lastSubscription, lastSubscriptionOffered, subscriptionEndedAt } = previous
   return {
-    ...next,
+    plan: next.plan,
+    expiresAt: next.expiresAt,
     lastSubscription,
+    ...offeredMemory(lastSubscription !== null && lastSubscriptionOffered),
     subscriptionEndedAt:
-      lastSubscription === null ? null : (subscriptionEndedAt ?? new Date().toISOString()),
+      lastSubscription === null
+        ? null
+        : (next.endedAt ??
+          subscriptionEndedAt ??
+          lapsedAt(previous, Date.now()) ??
+          new Date().toISOString()),
   }
 }
 
 export const usePurchaseStore = defineStore('purchase', () => {
   const stored = ref<StoredPlusStatus>(readStoredPlusStatus())
+  /** Instant de la dernière vérification : l'échéance se relit à chacune. */
+  const now = ref(Date.now())
   /** Une échéance passée se lit « aucun » ; le stocké reste, pour retrouver un renouvellement. */
   const status = computed<PlusStatus>(() => {
-    const { plan, expiresAt } = stored.value
-    return expiresAt !== null && Date.parse(expiresAt) <= Date.now() ? NO_PLUS : { plan, expiresAt }
+    const { plan, expiresAt, offered } = stored.value
+    if (lapsedAt(stored.value, now.value) !== null) return NO_PLUS
+    return offered ? { plan, expiresAt, offered } : { plan, expiresAt }
   })
   /** Abonnement échu, que `status` lit déjà « aucun » : de quoi écrire « expiré ». */
   const expiredPlan = computed<SubscriptionPlan | null>(() =>
     status.value.plan === 'none' ? stored.value.lastSubscription : null,
+  )
+  /** L'abonnement échu était un droit offert : « Plus offert — terminé ». */
+  const expiredOffered = computed(
+    () => expiredPlan.value !== null && stored.value.lastSubscriptionOffered === true,
+  )
+  const endedAt = ref<string | null>(readPlusEndedAt())
+  /** Plus arrêté et sauvegarde cloud encore conservée : 12 mois, là où `expiredPlan` n'en tient que 1. */
+  const backupPause = computed<BackupPause | null>(() =>
+    pausedBackupOf({
+      status: status.value,
+      expiredPlan: expiredPlan.value,
+      endedAt: endedAt.value,
+      now: now.value,
+    }),
   )
   const available = billingService.isAvailable()
   const offers = ref<PlusOffer[]>([])
@@ -60,12 +95,15 @@ export const usePurchaseStore = defineStore('purchase', () => {
     generation += 1
     stored.value = remember(next, previous)
     writeStoredPlusStatus(stored.value)
+    endedAt.value = readPlusEndedAt()
     return next
   }
 
   return {
     status,
     expiredPlan,
+    expiredOffered,
+    backupPause,
     available,
     offers,
     error,
@@ -82,6 +120,8 @@ export const usePurchaseStore = defineStore('purchase', () => {
       } catch (cause) {
         console.warn('Statut Plus non revérifié :', errorSummary(cause))
         return false
+      } finally {
+        now.value = Date.now()
       }
     },
 
@@ -150,6 +190,8 @@ export const usePurchaseStore = defineStore('purchase', () => {
       pendingCheckout.value = null
       pendingRestore = false
       record(NO_PLUS, NO_STORED_PLUS)
+      endedAt.value = null
+      clearPlusEndedAt()
     },
 
     /**

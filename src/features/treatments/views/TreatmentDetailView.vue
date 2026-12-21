@@ -15,7 +15,9 @@ import { useTreatmentDetail } from '../composables/use-treatment-detail'
 import { useTreatmentDoseFlow } from '../composables/use-treatment-dose-flow'
 import { useTreatmentGestures } from '../composables/use-treatment-gestures'
 import { detailActions, doseCard, lessPreciseReminder } from '../logic/treatment-card'
+import { cardDone, cardTarget } from '../logic/treatment-card-other-date'
 import type { NoteGesture } from '../logic/treatment-dose-change'
+import { extraRedateQuestion, type ExtraRedateQuestion } from '../logic/treatment-extra-redate'
 import { dateChangeOf, lineAction, type DateChange } from '../logic/treatment-line-actions'
 import {
   treatmentDeleteTexts,
@@ -24,17 +26,17 @@ import {
   type DoseRow,
 } from '../logic/treatment-history'
 import { treatmentStopTexts } from '../logic/treatment-sheet'
-import { dateChangeBox, doneGesture, type DateChangeBox } from '../logic/treatment-shift-box'
+import { dateChangeBox, type DateChangeBox } from '../logic/treatment-shift-box'
 import { useExactReminders } from '@/core/notifications/use-exact-reminders'
 import { useAnimalsStore } from '@/features/animals/store/animals.store'
 import ConfirmDialog from '@/shared/components/ConfirmDialog.vue'
 import ExactRemindersExplainer from '@/shared/components/ExactRemindersExplainer.vue'
 import OverflowMenu, { type OverflowMenuItem } from '@/shared/components/OverflowMenu.vue'
 import PushedScreen from '@/shared/components/PushedScreen.vue'
-import { originQuery } from '@/shared/domain/reminder-route'
+import { originQuery, type NotifiedDue } from '@/shared/domain/reminder-route'
 import { reminderIcon } from '@/shared/domain/reminders'
 import { takesNewCare } from '@/shared/domain/unfollowed-animals'
-import type { Due, MoveBounds } from '@/shared/domain/dose-calendar'
+import type { Due, ExtraAnswer, MoveBounds } from '@/shared/domain/dose-calendar'
 import { returnTo } from '@/shared/utils/return-to'
 
 const props = defineProps<{
@@ -74,12 +76,18 @@ const exactReminders = useExactReminders()
 const isExplainerOpen = ref(false)
 
 const isOtherDateOpen = ref(false)
+const otherDateTarget = ref<NotifiedDue | null>(null)
 const isDoneConfirmOpen = ref(false)
 const confirming = ref<Due | null>(null)
 const isDatePickerOpen = ref(false)
 const isStopDialogOpen = ref(false)
 const isDeleteDialogOpen = ref(false)
-const changing = ref<{ row: DoseRow; change: DateChange; box: DateChangeBox | null } | null>(null)
+const changing = ref<{
+  row: DoseRow
+  change: DateChange
+  box: DateChangeBox | null
+  question: ExtraRedateQuestion | null
+} | null>(null)
 
 const doseCardRef = useTemplateRef<InstanceType<typeof TreatmentDoseCard>>('doseCardRef')
 
@@ -136,11 +144,17 @@ watch(
   },
 )
 
+function openOtherDate(target: NotifiedDue | null): void {
+  otherDateTarget.value = target
+  isOtherDateOpen.value = true
+}
+
 function done(due: Due): void {
   refreshToday()
   if (!reading.value) return
-  const tapped = doneGesture(reading.value, due, today.value)
-  if (tapped.confirm) {
+  const tapped = cardDone(reading.value, due, today.value)
+  if ('ask' in tapped) openOtherDate({ dueOn: due.dueOn, dueTime: due.dueTime })
+  else if (tapped.confirm) {
     confirming.value = due
     isDoneConfirmOpen.value = true
   } else void note(tapped.gesture, tapped.heldBy)
@@ -173,14 +187,15 @@ function onLineAction(row: DoseRow, choice: DoseLineAction, bounds: MoveBounds |
     reading: reading.value,
     today: today.value,
   })
-  changing.value = { row, change, box }
+  const question = extraRedateQuestion(t, treatment.value, reading.value, row.dose)
+  changing.value = { row, change, box, question }
   isDatePickerOpen.value = true
 }
 
-function changeDate(date: string, shiftsFollowing: boolean): void {
+function changeDate(date: string, shiftsFollowing: boolean, answer?: ExtraAnswer): void {
   if (!changing.value) return
   const { row, change } = changing.value
-  void apply(change.action(date, shiftsFollowing), row.dose, row.dose.periodId)
+  void apply(change.action(date, shiftsFollowing, answer), row.dose, row.dose.periodId)
 }
 
 function backToCarnet(): void {
@@ -247,7 +262,7 @@ onMounted(() => {
           :less-precise="lessPrecise"
           :busy="gestures.isBusy.value"
           @done="done"
-          @other-date="isOtherDateOpen = true"
+          @other-date="openOtherDate(cardTarget(card.entries.map(({ due }) => due)))"
           @reactivate="isExplainerOpen = true"
         />
 
@@ -297,6 +312,7 @@ onMounted(() => {
       :reading="reading"
       :today="today"
       :min="animal?.birthDate ?? null"
+      :target="otherDateTarget"
       :busy="gestures.isBusy.value"
       @note="noteOtherDate"
     />
@@ -332,7 +348,9 @@ onMounted(() => {
       :min="changing?.change.min ?? null"
       :max="changing?.change.max ?? null"
       :excluded="changing?.change.excluded ?? []"
+      :hint="changing?.change.hint ?? null"
       :box="changing?.box ?? null"
+      :question="changing?.question ?? null"
       :busy="gestures.isBusy.value"
       @save="changeDate"
     />

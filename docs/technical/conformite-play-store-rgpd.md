@@ -26,7 +26,7 @@
 4. [Ce que je n'ai pas pu vérifier](#4-ce-que-je-nai-pas-pu-vérifier)
 5. [Index des sources](#5-index-des-sources)
 
-Rappel du modèle produit (donné, non remis en cause) : app Android Capacitor 8 + Vue 3, carnet de santé chiens/chats, **gratuite et complète en local (SQLite), sans compte**. « MémoPatte Plus » (abonnement mensuel 1,49 €, abonnement annuel 9,99 € ou achat unique à vie 29,99 €, via Google Play Billing ; prix du 2026-09-15) ajoute un compte Supabase Auth (email + mot de passe, Google), sauvegarde cloud Supabase (Postgres + Storage, région Europe), restauration, multi-appareil, photos sauvegardées, export PDF. Auto Backup Android actif pour les gratuits. Analytics PostHog avec consentement explicite (épic 12). Export JSON/CSV pour tous. Pas de pub, pas de vente de données.
+Rappel du modèle produit (donné, non remis en cause) : app Android Capacitor 8 + Vue 3, carnet de santé chiens/chats, **gratuite et complète en local (SQLite), sans compte**. « MémoPatte Plus » (abonnement mensuel 1,99 €, abonnement annuel 12,99 € ou achat unique à vie 39,99 €, via Google Play Billing ; prix du 2026-10-26) ajoute un compte Supabase Auth (email + mot de passe, Google), sauvegarde cloud Supabase (Postgres + Storage, région Europe), restauration, multi-appareil, photos sauvegardées, export PDF. Auto Backup Android actif pour les gratuits. Analytics PostHog avec consentement explicite (épic 12). Export JSON/CSV pour tous. Pas de pub, pas de vente de données.
 
 ---
 
@@ -72,7 +72,7 @@ Voir le tableau complet en **§3.2**. Résumé de la logique :
 
 - **Utilisateur gratuit** : SQLite local uniquement → rien n'est « collecté » au sens Google (exemption sur l'appareil). Auto Backup Android envoie les données sur le Google Drive de l'utilisateur via l'OS, chiffrées de bout en bout et **illisibles par la développeuse** (« The backup data can't be read by the user or other apps on the device », Android Developers <https://developer.android.com/identity/data/autobackup>, consulté le 07/09/2026) — je considère que ce n'est pas une collecte *par l'app* (point à confirmer, §4). Export JSON/CSV = fichier créé localement à la demande de l'utilisateur.
 - **PostHog (si consenti)** : collecte *optionnelle* de données d'usage (App interactions), diagnostics/crash si activés, identifiant d'appareil/installation (Device or other IDs). L'adresse IP : à désactiver côté projet PostHog (§2.4) ; si elle est conservée, la déclarer (« including IP addresses when used to infer location or identifiers »).
-- **Plus** : collecte *optionnelle* (l'utilisateur choisit Plus) de : adresse email, identifiant utilisateur, photos, contenu généré (données de l'animal), à des fins « App functionality » et « Account management ». Chiffrement en transit : oui (TLS Supabase). Suppression : oui (in-app + lien web, §1.3).
+- **Plus** : collecte *optionnelle* (l'utilisateur choisit Plus) de : adresse email, nom et photo de profil transmis par Google si la personne se connecte avec Google, identifiant utilisateur, photos, contenu généré (données de l'animal), à des fins « App functionality » et « Account management ». Chiffrement en transit : oui (TLS Supabase). Suppression : oui (in-app + lien web, §1.3).
 - **Partage** : aucun partage à un tiers au sens Google (Supabase et PostHog sont des prestataires agissant pour la développeuse, cf. règle Google sur les « service providers » — à vérifier dans le formulaire, §4). Google Play Billing lui-même est géré par Google.
 
 ### 1.3 Suppression de compte (Account deletion)
@@ -91,7 +91,7 @@ Voir le tableau complet en **§3.2**. Résumé de la logique :
 
 **Côté Supabase** (sources : <https://supabase.com/docs/guides/auth/managing-user-data>, <https://supabase.com/docs/reference/javascript/auth-admin-deleteuser>, <https://supabase.com/docs/guides/storage/security/access-control>, consultées le 07/09/2026) :
 
-1. `auth.admin.deleteUser(id)` « Requires a `service_role` key » et « should only be called on a server. Never expose your `service_role` key in the browser » → la suppression se fait dans une **Edge Function** (ou un endpoint serveur), jamais depuis l'app.
+1. `auth.admin.deleteUser(id)` « Requires a `service_role` key » et « should only be called on a server. Never expose your `service_role` key in the browser » → la suppression se fait dans une **Edge Function** (ou un endpoint serveur), jamais depuis l'app (côté MémoPatte : la clé secrète Supabase `sb_secret_…` ; l'ancienne clé `service_role` est désactivée depuis #1112).
 2. Le guide recommande une table `public.profiles` qui « Reference the `auth.users` table […] Specify `on delete cascade` in the reference » : toutes les tables Plus (animaux, vaccins, poids…) doivent porter `user_id references auth.users(id) on delete cascade` pour que la suppression Auth entraîne celle des lignes.
 3. Le guide affirme : « You cannot delete a user if they are the owner of any objects in Supabase Storage. » **Vérifié faux le 21/10/2026** sur une pile Supabase locale (CLI 2.119.0) : `deleteUser` supprime le compte et **laisse ses photos orphelines** dans le bucket. → l'Edge Function doit quand même **d'abord** lister et supprimer les objets du bucket photos (dossier `<user_id>/…`, sous-dossiers compris), **puis** appeler `deleteUser`, sinon les photos restent (test témoin dans `supabase/functions/delete-account/__tests__/delete-account.local.spec.ts`).
 4. Storage est protégé par RLS sur `storage.objects` ; le modèle recommandé restreint chaque utilisateur à son dossier : `(storage.foldername(name))[1] = (select auth.jwt()->>'sub')`. Une policy `delete` est nécessaire pour que l'utilisateur (ou la fonction) puisse effacer ses fichiers.
@@ -119,7 +119,7 @@ Subscriptions policy : vous devez divulguer clairement « your offer terms, the 
 
 Pratiques interdites citées : abonnement mensuel « without informing users of automatic monthly charges » ; plan annuel « prominently displaying monthly pricing breakdowns » ; « Incompletely localized pricing and terms » ; SKU trompeurs type « Free Trial » ; clics multiples provoquant un abonnement accidentel.
 
-→ **Écran Plus de MémoPatte** (revu le 2026-09-23, #342) : les trois offres s'affichent avec leur prix localisé et leur périodicité (« 9,99 €/an », « 1,49 €/mois », « 29,99 € », Google Play fournit la devise). La gratuité sans abonnement est dite par le sous-titre, sous le titre : « Animaux, rappels, poids et export JSON/CSV restent gratuits, sans compte ni abonnement. » Les conditions de l'offre cochée s'affichent dans la barre fixe, juste au-dessus du bouton d'achat qui nomme l'offre et son prix : « Renouvellement automatique chaque année. Annulable à tout moment dans Google Play — accès conservé jusqu'à la fin de la période payée. » (même texte « chaque mois » pour le mensuel), « Paiement unique de 29,99 €. Pas d'abonnement, rien à renouveler. » pour l'achat à vie. Pas de prix « au mois » pour l'annuel : l'économie par rapport au mensuel se dit en pourcentage, sans ramener l'annuel à un prix mensuel.
+→ **Écran Plus de MémoPatte** (revu le 2026-09-23, #342) : les trois offres s'affichent avec leur prix localisé et leur périodicité (« 12,99 €/an », « 1,99 €/mois », « 39,99 € », Google Play fournit la devise). La gratuité sans abonnement est dite par le sous-titre, sous le titre : « Animaux, rappels, poids et export JSON/CSV restent gratuits, sans compte ni abonnement. » Les conditions de l'offre cochée s'affichent dans la barre fixe, juste au-dessus du bouton d'achat qui nomme l'offre et son prix : « Renouvellement automatique chaque année. Annulable à tout moment dans Google Play — accès conservé jusqu'à la fin de la période payée. » (même texte « chaque mois » pour le mensuel), « Paiement unique de 39,99 €. Pas d'abonnement, rien à renouveler. » pour l'achat à vie. Pas de prix « au mois » pour l'annuel : l'économie par rapport au mensuel se dit en pourcentage, sans ramener l'annuel à un prix mensuel.
 
 #### Offre « à vie »
 
@@ -185,9 +185,9 @@ Texte du règlement (UE) 2016/679 : EUR-Lex <https://eur-lex.europa.eu/legal-con
 ### 2.1 Qualification des acteurs et DPA
 
 - **Responsable du traitement** (art. 4-7) : « la personne physique ou morale […] qui, seul ou conjointement avec d'autres, détermine les finalités et les moyens du traitement ». **Sous-traitant** (art. 4-8) : « la personne physique ou morale […] qui traite des données à caractère personnel pour le compte du responsable du traitement ». La CNIL (« Responsable du traitement, sous-traitants : comment bien identifier son rôle ? », <https://www.cnil.fr/fr/rgpd-comment-bien-identifier-son-role>) précise que le responsable « détermine à la fois les objectifs et les moyens du traitement » et donne comme exemple de sous-traitant un développeur d'application mobile assurant la maintenance pour un client.
-- → **Gaelle (auto-entrepreneure) est responsable du traitement** pour les données Plus et PostHog : elle décide de collecter l'email, les photos, les données d'usage, et des durées. Une personne physique en nom propre peut être responsable de traitement (art. 4-7 : « personne physique ou morale »).
+- → **Gaelle (auto-entrepreneure) est responsable du traitement** pour les données Plus et PostHog : elle décide de collecter l'email, le nom et la photo de profil Google (connexion avec Google), les photos, les données d'usage, et des durées. Une personne physique en nom propre peut être responsable de traitement (art. 4-7 : « personne physique ou morale »).
 - **Sous-traitants** : Supabase (hébergement Auth/Postgres/Storage), PostHog (analytics) et Brevo (envoi des e-mails de compte : adresse e-mail et code à usage unique ; hébergement France et Belgique, support technique possible depuis l’Inde sous clauses contractuelles types (Brevo CRM Solutions Limited), d’après l’annexe sous-traitants de son DPA, <https://www.brevo.com/legal/termsofuse/>, vérifié le 2026-10-23 ; la durée de conservation des journaux d’envoi est un réglage du client, non fixé à ce jour). Obligations du responsable (CNIL « Travailler avec un sous-traitant », <https://www.cnil.fr/fr/sous-traitant>) : choisir un prestataire qui « présente des garanties suffisantes » et conclure un **contrat écrit** contenant les mentions de l'art. 28-3 (traitement « que sur instruction documentée du responsable du traitement », confidentialité, sécurité, sous-traitance ultérieure, assistance, suppression/restitution, audit). Guide CNIL sous-traitant : <https://www.cnil.fr/sites/cnil/files/atoms/files/rgpd-guide_sous-traitant-cnil.pdf>.
-- **Google** : pour Play Billing, Google est **vendeur/marchand officiel** (« Google est le marchand officiel des Produits », DDA §3.4 ; « Les Contenus de Google Play sont proposés par Google Commerce Limited », Conditions Google Play) → Google agit comme **responsable de traitement autonome** pour les paiements ; MémoPatte ne reçoit pas les données bancaires. Pour Sign in with Google, Google fournit un service d'identité à l'utilisateur sous ses propres conditions ; MémoPatte ne reçoit que l'email/identifiant via Supabase Auth. (Qualification « responsable autonome » = mon analyse, non issue d'une page Google explicite — §4.)
+- **Google** : pour Play Billing, Google est **vendeur/marchand officiel** (« Google est le marchand officiel des Produits », DDA §3.4 ; « Les Contenus de Google Play sont proposés par Google Commerce Limited », Conditions Google Play) → Google agit comme **responsable de traitement autonome** pour les paiements ; MémoPatte ne reçoit pas les données bancaires. Pour Sign in with Google, Google fournit un service d'identité à l'utilisateur sous ses propres conditions ; MémoPatte reçoit l'email, l'identifiant, le nom et la photo de profil via Supabase Auth. (Qualification « responsable autonome » = mon analyse, non issue d'une page Google explicite — §4.)
 
 | Prestataire | DPA | Hébergement UE | Sous-traitants ultérieurs |
 |---|---|---|---|
@@ -202,7 +202,7 @@ Texte du règlement (UE) 2016/679 : EUR-Lex <https://eur-lex.europa.eu/legal-con
 
 | Donnée | Personnelle ? | Commentaire |
 |---|---|---|
-| Email, identifiant Supabase, identifiant Google | Oui | Identifient directement. |
+| Email, identifiant Supabase, identifiant Google, nom et photo de profil Google | Oui | Identifient directement. |
 | Données de l'animal (nom, race, vaccins, traitements, poids) | **Oui dès qu'elles sont rattachées à un compte** (Plus) : elles « se rapportent » au propriétaire identifiable (information sur son animal, ses habitudes, ses dépenses). En local sans compte, elles ne sont traitées par personne d'autre que l'utilisateur → hors périmètre de la développeuse. | Interprétation fondée sur la largeur de « toute information se rapportant à ». |
 | Photos des animaux | Oui si rattachées au compte (contenu, métadonnées, éventuellement des personnes visibles). | Sauvegardées uniquement en Plus. |
 | Données d'usage PostHog (événements, écrans, identifiant d'installation, modèle d'appareil) | Oui (identifiant d'appareil = personne identifiable indirectement). | IP : « IP addresses can be considered personal data under GDPR » (PostHog gdpr-compliance). |
@@ -231,6 +231,7 @@ Principe CNIL : « Les données personnelles ne peuvent pas être conservées in
 |---|---|---|---|
 | Compte Plus + données synchronisées + photos | Tant que l'accès Plus existe | Suppression **immédiate** à la demande (in-app / web) ; sinon compte (email compris), sauvegarde et photos supprimés **12 mois après expiration** du dernier droit Plus sans réactivation, après avertissement par email à J-30 | Tranché le 2026-09-26 ; 12 mois laisse le temps de réabonner et de restaurer. |
 | Compte Plus jamais réactivé / inactif | — | Même règle | — |
+| Compte dont l'adresse n'a jamais été confirmée | — | Supprimé au bout de **7 jours**, sans e-mail (tranché le 2026-10-24) | Code d'inscription jamais saisi. |
 | Jeton d'achat Play et état d'abonnement | Durée du droit + 60 jours | Puis suppression | Le jeton Play n'est plus utilisable « 60 days after expiration ». |
 | Événements PostHog | **12 mois** (tranché le 2026-09-26 ; sous les critères CNIL de mesure d'audience : traceur ≤ 13 mois, données ≤ 25 mois) | Suppression automatique (réglage de rétention côté projet : §4) | Voir §2.4. |
 | Emails de support | Durée de traitement de la demande + **1 an** (tranché le 2026-09-26) | Suppression | Preuve en cas de litige. |
@@ -273,13 +274,14 @@ Art. 32-1 : mesures « appropriées au risque », dont « la pseudonymisation et
 
 Mesures MémoPatte à documenter dans le registre :
 - **RLS** sur toutes les tables Plus (`user_id = auth.uid()`) et sur `storage.objects` (dossier par utilisateur) ; « By default Storage does not allow any uploads to buckets without RLS policies » (Supabase).
-- Clé `service_role` uniquement côté Edge Functions ; clé `anon`/publishable dans l'app avec RLS.
+- Clé secrète (`sb_secret_…`) uniquement côté Edge Functions ; clé publique (`sb_publishable_…`) dans l'app, avec RLS.
 - TLS en transit (Supabase, PostHog) ; AES-256 au repos chez Supabase.
 - Mots de passe : politique de longueur minimale Supabase Auth ; option Google Sign-In. La protection contre les mots de passe fuités (HaveIBeenPwned, « Prevent the use of leaked passwords ») n'existe qu'à partir de l'offre Pro de Supabase : indisponible tant que le projet est en Free, à activer au passage en Pro (relevé du 2026-10-22, §1.5).
 - Sauvegardes : celles de la plateforme Supabase (documenter le plan) ; Auto Backup Android chiffré de bout en bout sur Android 9+ (« end-to-end encrypted on devices running Android 9 or higher using the device's PIN, pattern, or password »).
-- Journalisation : logs Supabase (Auth/API) ; pas de logs applicatifs contenant des données personnelles.
+- Journalisation : logs Supabase (Auth/API) ; pas de logs applicatifs contenant des données personnelles, à la nuance suivante près.
+- Journaux techniques des fonctions serveur (webhook RevenueCat, suppression de compte) : un message d'erreur peut citer l'identifiant de compte (UUID Supabase, donnée personnelle au §2.2) et, le cas échéant, l'état de son abonnement, jamais une adresse e-mail ni une donnée de carnet ; conservés 7 jours (offre Pro de Supabase, décision du 2026-10-29).
 - Minimisation : ne synchroniser que les tables nécessaires ; pas de collecte de contacts, localisation, etc.
-- Dépôt public GitHub : **aucun secret** dans le code (clé service_role, DSN, etc.), scan de secrets activé.
+- Dépôt public GitHub : **aucun secret** dans le code (clé secrète Supabase, DSN, etc.), scan de secrets activé.
 
 #### Notification de violation (art. 33-34)
 
@@ -369,8 +371,9 @@ Publiée depuis le 2026-09-26 sur <https://memopatte.app/confidentialite/> (angl
 |---|---|---|---|---|---|
 | Personal info › **Email address** | ☐ | ☐ | C, Opt | **C, Opt** | Account management, App functionality |
 | Personal info › **User IDs** | ☐ | ☐ | C, Opt | **C, Opt** | Account management, App functionality |
-| Personal info › Name / Address / Phone | ☐ | ☐ | ☐ | ☐ | — |
-| **Photos and videos › Photos** | ☐ | ☐ | C, Opt | **C, Opt** | App functionality |
+| Personal info › **Name** (connexion avec Google) | ☐ | ☐ | C, Opt | **C, Opt** | Account management |
+| Personal info › Address / Phone | ☐ | ☐ | ☐ | ☐ | — |
+| **Photos and videos › Photos** (dont la photo de profil Google) | ☐ | ☐ | C, Opt | **C, Opt** | App functionality |
 | App activity › **App interactions** | ☐ | C, Opt | (idem si consenti) | **C, Opt** | Analytics |
 | App activity › **Other user-generated content** (carnets des animaux) | ☐ | ☐ | C, Opt | **C, Opt** | App functionality |
 | App activity › In-app search history / Installed apps / Other actions | ☐ | ☐ | ☐ | ☐ | — |
@@ -390,7 +393,7 @@ Publiée depuis le 2026-09-26 sur <https://memopatte.app/confidentialite/> (angl
 
 **A. Dans l'app (Plus)** — Paramètres > Compte > *Supprimer mon compte*
 1. Écran d'explication : « Cette action supprime définitivement votre compte MémoPatte Plus, votre sauvegarde cloud et vos photos sauvegardées. Vos données locales sur cet appareil sont conservées. Votre abonnement Google Play n'est pas annulé automatiquement : [lien Gérer mes abonnements] ». Deux boutons : *Annuler* / *Supprimer définitivement* (avec ressaisie du mot de passe ou reconnexion Google — réauthentification recommandée).
-2. L'app appelle une **Edge Function `delete-account`** (JWT utilisateur requis) qui, avec la clé `service_role` :
+2. L'app appelle une **Edge Function `delete-account`** (JWT utilisateur requis) qui, avec la clé secrète Supabase :
    - supprime la personne PostHog dont le `distinct_id` est l'identifiant du compte (`bulk_delete`, `delete_events=true` ; une personne absente, statistiques jamais acceptées, est un succès) et le client RevenueCat (`DELETE /v1/subscribers/{id}`, même avec un abonnement Google Play actif : l'achat reste chez Google) ; un secret de prestataire absent refuse la suppression, rien n'est effacé ;
    - liste et supprime les objets Storage du dossier `<user_id>/`, sous-dossiers compris (sinon `deleteUser` les laisse orphelins, §1.3 point 3), juste avant le compte ;
    - appelle `auth.admin.deleteUser(user_id, false)` (suppression dure) **en dernier**, les lignes partant par `on delete cascade` : un échec avant laisse le compte, et « Réessayer » reprend (décision du 2026-10-21) ;
@@ -400,7 +403,7 @@ Publiée depuis le 2026-09-26 sur <https://memopatte.app/confidentialite/> (angl
 
 **B. Page web publique** (obligatoire, URL déclarée dans Data safety) — publiée sur <https://memopatte.app/suppression-compte/> (anglais : `/en/delete-account/`), source dans `site/suppression-compte/index.html` et `site/en/delete-account/index.html`, seule version du texte. Elle décrit la méthode dans l'app (A) et la demande par e-mail (C), ce qui est supprimé et ce qui reste, la suppression de la seule sauvegarde cloud et la résiliation de l'abonnement dans Google Play.
 
-**C. Traitement d'une demande reçue par email** : vérifier l'adresse (répondre à l'expéditeur, demander confirmation), exécuter le mode admin de la même Edge Function (secret `ADMIN_DELETE_SECRET` à part, jamais la clé `service_role` hors du serveur ; commande dans `commandes-utiles.md` §10), qui sait aussi n'effacer que la sauvegarde cloud, confirmer par email, noter la date dans le registre des demandes. Délai RGPD : un mois maximum (art. 12-3).
+**C. Traitement d'une demande reçue par email** : vérifier l'adresse (répondre à l'expéditeur, demander confirmation), exécuter le mode admin de la même Edge Function (secret `ADMIN_DELETE_SECRET` à part, jamais la clé secrète Supabase hors du serveur ; commande dans `commandes-utiles.md` §10), qui sait aussi n'effacer que la sauvegarde cloud, confirmer par email, noter la date dans le registre des demandes. Délai RGPD : un mois maximum (art. 12-3).
 
 ### 3.4 Check-list « avant publication » (ordonnée)
 
@@ -412,7 +415,7 @@ Publiée depuis le 2026-09-26 sur <https://memopatte.app/confidentialite/> (angl
 5. Écrire la politique de remboursement (48 h Google Play, ensuite email). *(Fait le 2026-09-26 : section 7 de la politique publiée.)*
 
 **B. Infrastructure**
-6. Projet Supabase en région UE (Paris/Francfort) ; RLS activée sur toutes les tables et sur `storage.objects` ; `on delete cascade` vers `auth.users` ; aucune clé `service_role` dans l'app ni dans le dépôt.
+6. Projet Supabase en région UE (Paris/Francfort) ; RLS activée sur toutes les tables et sur `storage.objects` ; `on delete cascade` vers `auth.users` ; aucune clé secrète Supabase dans l'app ni dans le dépôt.
 7. Edge Function `delete-account` (Storage → lignes → Auth → PostHog) testée.
 8. Organisation PostHog sur **EU Cloud**, « Discard client IP data » activé, rétention réglée, autocapture/session replay désactivés, `opt_out_capturing_by_default: true`.
 9. Écran de consentement OAuth Google : URL de politique renseignée.

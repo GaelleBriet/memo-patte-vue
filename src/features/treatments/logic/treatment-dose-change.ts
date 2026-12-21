@@ -9,6 +9,7 @@ import {
   play,
   treatmentView,
   type Due,
+  type ExtraAnswer,
   type DueState,
   type FollowedReport,
   type Gesture,
@@ -30,7 +31,13 @@ export type DoseAction =
   | { kind: 'log'; gestures: readonly NoteGesture[] }
   /** Une prise, une prise en plus, un report ou un décalage : le moteur dit ce qui reste. */
   | { kind: 'remove'; lineId: string }
-  | { kind: 'redate'; lineId: string; givenOn: string; shiftsFollowing: boolean }
+  | {
+      kind: 'redate'
+      lineId: string
+      givenOn: string
+      shiftsFollowing: boolean
+      answer?: ExtraAnswer
+    }
   | { kind: 'move'; due: Due; to: string; shiftsFollowing: boolean }
 
 export type DoseChange = {
@@ -53,11 +60,20 @@ export type DoseChange = {
   keptAhead?: readonly KeptLine[]
 }
 
-export class DoseAlreadyLoggedError extends Error {}
+export class DoseAlreadyLoggedError extends Error {
+  constructor(message?: string, options?: ErrorOptions) {
+    super(message, options)
+    this.name = 'DoseAlreadyLoggedError'
+  }
+}
 
 export class GestureRefusedError extends Error {
+  readonly reason: Refusal['reason']
+
   constructor(readonly refusal: Refusal) {
     super(`Geste refusé : ${refusal.reason}`)
+    this.name = 'GestureRefusedError'
+    this.reason = refusal.reason
   }
 }
 
@@ -128,7 +144,7 @@ function noteChange(
   newId: () => string,
 ): DoseChange {
   if (gesture.status === 'given') {
-    const alreadyGivenOn = reading.view.alreadyNotedOn(gesture.due, gesture.givenOn)
+    const alreadyGivenOn = reading.view.alreadyNotedOn(gesture.due, gesture.givenOn, gesture.answer)
     if (alreadyGivenOn !== null) return { ...NONE, writes: [], alreadyGivenOn }
   }
   const outcome = played(reading, gesture)
@@ -222,8 +238,14 @@ export function doseChange(
       }
     }
     case 'redate': {
-      const { lineId, givenOn, shiftsFollowing } = action
-      const outcome = played(reading, { kind: 'redate', lineId, givenOn, shiftsFollowing })
+      const { lineId, givenOn, shiftsFollowing, answer } = action
+      const outcome = played(reading, {
+        kind: 'redate',
+        lineId,
+        givenOn,
+        shiftsFollowing,
+        ...(answer === undefined ? {} : { answer }),
+      })
       return {
         ...NONE,
         writes: doseWritesOf(treatment, outcome.changes, newId),

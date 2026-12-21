@@ -1,11 +1,17 @@
 import type { DayCoverage } from './calendar-coverage'
 import type { notDueArrivals } from './calendar-not-due'
 import { withCededDoses } from './ceded-day'
-import { hoursOf, keyOf, sameFrequency, sameHours } from './grid'
+import { hoursOf, isOnGrid, keyOf, sameFrequency, sameHours } from './grid'
 import type { Journey, journeys } from './journeys'
 import type { EpisodeLines } from './lines'
-import { hoursSeenOn, oldArrivalChooser, rankedMove, wholeDay } from './report-rank'
-import { departureVerdict, type Reading } from './rewrite'
+import {
+  hoursSeenOn,
+  oldArrivalChooser,
+  outdatedByChosenDate,
+  rankedMove,
+  wholeDay,
+} from './report-rank'
+import { departureVerdict, readingsOn } from './rewrite'
 import type { Span } from './settings'
 import type { Day, Hour, Line, LineEffect, Setting } from './types'
 
@@ -34,13 +40,15 @@ export function moveReports(input: ReportsInput) {
   const moved = new Map<string, Line>()
   const arrived = new Map<Day, Hour[]>()
   const arrivalsOnly = new Set<Day>()
-  const waiting = [...lines.reports]
+  const gridDays = new Set(days.keys())
+  const waiting = [...lines.reports, ...lines.homecomings]
   while (waiting.length > 0) {
     const ready = waiting.findIndex(
-      (report) => !waiting.some((other) => other.targetOn === report.dueOn),
+      (report) => !waiting.some((other) => other !== report && other.targetOn === report.dueOn),
     )
     const report = waiting.splice(Math.max(0, ready), 1)[0]!
     const { dueOn, dueTime, targetOn } = report
+    if (targetOn === dueOn && gridDays.has(dueOn)) continue
     const departure = days.get(dueOn)
     const after = (hour: Hour) => hour === null || hour >= (dueTime ?? '')
     const withFollowing = lines.shifts.some((shift) => shift.dueOn === dueOn)
@@ -100,14 +108,14 @@ export function moveReports(input: ReportsInput) {
       arrived: arrived.get(dueOn) ?? [],
       written: settingOf(report.settingId),
       drawnBy: journey.drawnBy.get(span.settingAt(dueOn)?.id ?? ''),
-      readings: [dueOn, report.previousTargetOn].flatMap(readingsOn),
+      readings: [dueOn, report.previousTargetOn].flatMap((day) => readingsOn(day, span, journey)),
     })
     const rewrite = verdict === 'kept' ? null : verdict
     const origin = rewrite === null ? (days.get(dueOn) ?? left.get(dueOn)) : undefined
     const ceded = arrivalsOnly.has(dueOn) ? left.get(dueOn) : undefined
     const read = origin && withCededDoses(origin, ceded)
     const from = origin?.setting ?? settingOf(report.settingId)
-    if (rewrite === 'rewrite') {
+    if (rewrite === 'rewrite' || outdatedByChosenDate(report, span, lines.notes)) {
       effects.set(report.id, { kind: 'idle', reason: 'nothing-to-move' })
       continue
     }
@@ -145,8 +153,11 @@ export function moveReports(input: ReportsInput) {
       effects.set(report.id, { kind: 'idle', reason: 'nothing-to-move' })
       continue
     }
-    const covered =
-      origin === undefined
+    // Q61 : revenu à son jour d'origine, le report y arrive ; les prises de ce jour se posent sur l'arrivée.
+    const home = targetOn === dueOn
+    const covered = home
+      ? new Set<Hour>()
+      : origin === undefined
         ? new Set(hours.filter((hour) => noted.has(keyOf(dueOn, hour))))
         : new Set(coveredOn(dueOn, read!).keys())
     const written = settingOf(report.settingId)
@@ -163,16 +174,26 @@ export function moveReports(input: ReportsInput) {
       )
     const hoursUnseen = translated.has(dueOn) || lines.answered.has(dueOn)
     const source = hoursUnseen && (!sameHours(written, from) || relit) ? written : from
-    // R7 : la journée d'un report, telle qu'il l'a vue, porte aussi les doses qui y sont arrivées (#864).
+    // R7 : la journée d'un report, telle qu'il l'a vue, porte aussi les doses qui y sont arrivées (#864) ;
+    // faite des seules doses arrivées, ici ou sous la grille de son réglage, elle n'a que celles-là (#1258).
+    const arrivedHere = arrived.get(dueOn) ?? []
+    const offWritten = !isOnGrid(
+      written.gridOriginOn ?? written.firstDueOn,
+      written.frequency,
+      dueOn,
+    )
+    const onlyArrived =
+      (arrivalsOnly.has(dueOn) || offWritten) && ceded === undefined && arrivedHere.length > 0
     const writtenHours = [
-      ...new Set([...hoursOf(written.times), ...(arrived.get(dueOn) ?? [])]),
+      ...new Set([...(onlyArrived ? [] : hoursOf(written.times)), ...arrivedHere]),
     ].sort()
     const writtenBefore = (note: Line) => settingOf(note.settingId).createdAt <= written.createdAt
     // R4, R7, #860 : le report garde ses heures ; une prise d'un réglage écrit avant le sien, d'une heure
     // absente, s'y pose avant lui ; une prise des heures écrites après ne compte qu'à son heure.
-    const ownNoted = new Set(
-      coveredOn(dueOn, { setting: written, hours: writtenHours }, new Set(), writtenBefore).keys(),
-    )
+    const ownDay = { setting: written, hours: writtenHours }
+    const ownNoted = home
+      ? new Set<Hour>()
+      : new Set(coveredOn(dueOn, ownDay, new Set(), writtenBefore).keys())
     if (source === from ? covered.has(dueTime) : ownNoted.has(dueTime)) {
       effects.set(report.id, { kind: 'idle', reason: 'beaten' })
       continue
@@ -196,28 +217,6 @@ export function moveReports(input: ReportsInput) {
     for (const key of [...leaving.map((hour) => keyOf(dueOn, hour)), ...keys])
       moved.set(key, report)
     arrive(report, keys, bringing, source)
-  }
-
-  // #939 : les réglages qui peuvent garder un report : celui qui lit la journée, et celui dont vient la
-  // date choisie qu'il continue (TR-9), qu'un « Modifier » de posologie ne remplace pas.
-  function readingsOn(day: Day | null | undefined): Reading[] {
-    if (day === null || day === undefined) return []
-    const setting = span.settingAt(day)
-    const chosenOn = chosenRestarts.get(setting?.id ?? '')
-    const chooser = span.live
-      .filter(
-        (each) =>
-          setting !== undefined &&
-          each.firstDueChosen &&
-          each.firstDueOn === chosenOn &&
-          each.createdAt <= setting.createdAt,
-      )
-      .at(-1)
-    return [setting, chooser].map((each) => ({
-      day,
-      setting: each,
-      drawnBy: journey.drawnBy.get(each?.id ?? ''),
-    }))
   }
 
   // R7 : le jour d'arrivée ne reçoit que les heures reportées, telles qu'elles étaient au départ ;

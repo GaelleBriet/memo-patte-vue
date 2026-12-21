@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { SYNC_ENTITY_ORDER } from '@/core/sync/repository/sync-outbox.repository'
+import { SYNC_ENTITY_ORDER } from '@/core/sync/repository/sync-entity-order'
 import {
   createLocalSyncContext,
   type LocalSyncContext,
@@ -9,15 +9,22 @@ import {
   usePhotosDownloading,
 } from '@/core/sync/service/photo-restore-status'
 import type { useAuthStore } from '@/features/auth/store/auth.store'
+import type { usePurchaseStore } from '@/features/purchase/store/purchase.store'
 import { createDefaultSyncDependencies } from '../sync'
 
 const auth = vi.hoisted(() => ({
   sessionState: 'none' as ReturnType<typeof useAuthStore>['sessionState'],
+  hasPlusAccount: false,
+}))
+const purchase = vi.hoisted(() => ({
+  status: { plan: 'none' } as Pick<ReturnType<typeof usePurchaseStore>['status'], 'plan'>,
 }))
 
 const photos = vi.hoisted(() => ({ isRunning: { value: false } }))
+const photoSweep = vi.hoisted(() => ({ sweep: vi.fn<(userId: string) => Promise<void>>() }))
 
 vi.mock('@/features/auth/store/auth.store', () => ({ useAuthStore: () => auth }))
+vi.mock('@/features/purchase/store/purchase.store', () => ({ usePurchaseStore: () => purchase }))
 
 vi.mock('@/core/sync/service/local-sync-context', () => ({
   createLocalSyncContext: vi.fn<typeof createLocalSyncContext>(async () => {
@@ -27,6 +34,7 @@ vi.mock('@/core/sync/service/local-sync-context', () => ({
       outbox: {},
       cycle: { runCycle: async () => {} },
       photoRestore: { isRunning: photos.isRunning },
+      photoSweep,
     } as unknown as LocalSyncContext
   }),
 }))
@@ -81,6 +89,15 @@ describe('createDefaultSyncDependencies', () => {
     expect(deps?.tables.map((table) => table.entity)).toEqual(SYNC_ENTITY_ORDER)
   })
 
+  it('donne au ménage des photos du cloud la table des animaux, et le lance pour le compte', async () => {
+    const sync = await createDefaultSyncDependencies()
+
+    const [deps] = vi.mocked(createLocalSyncContext).mock.calls.at(-1) ?? []
+    expect(deps?.cloudAnimals).toEqual({ entity: 'animal' })
+    await sync.sweepCloudPhotos('user-1')
+    expect(photoSweep.sweep).toHaveBeenCalledExactlyOnceWith('user-1')
+  })
+
   it('branche l’état de la restauration des photos pour l’accueil', async () => {
     const downloading = usePhotosDownloading()
     await createDefaultSyncDependencies()
@@ -102,5 +119,42 @@ describe('createDefaultSyncDependencies', () => {
     auth.sessionState = 'active'
     expect(deps?.sessionActive()).toBe(true)
     expect(sync.sessionActive()).toBe(true)
+  })
+
+  it('ne demande la reconnexion à la synchro que pour une session expirée', async () => {
+    const sync = await createDefaultSyncDependencies()
+
+    auth.sessionState = 'needs-sign-in'
+    expect(sync.signInNeeded()).toBe(true)
+    auth.sessionState = 'needs-refresh'
+    expect(sync.signInNeeded()).toBe(false)
+    auth.sessionState = 'active'
+    expect(sync.signInNeeded()).toBe(false)
+  })
+
+  it('fait attendre la reconnexion à la restauration quand la session a expiré', async () => {
+    const sync = await createDefaultSyncDependencies()
+
+    auth.sessionState = 'needs-sign-in'
+    sync.restoreFlow.unreachable()
+    expect(sync.restoreFlow.state.value).toEqual({ step: 'waiting-sign-in', chosen: false })
+    auth.sessionState = 'needs-refresh'
+    sync.restoreFlow.unreachable()
+    expect(sync.restoreFlow.state.value).toEqual({ step: 'waiting-network', chosen: false })
+  })
+
+  it('donne à la synchro le statut Plus de l’appareil, celui que lit aussi l’éligibilité du cycle', async () => {
+    const sync = await createDefaultSyncDependencies()
+
+    const [deps] = vi.mocked(createLocalSyncContext).mock.calls.at(-1) ?? []
+    auth.hasPlusAccount = true
+    purchase.status = { plan: 'none' }
+    expect(sync.plusActive()).toBe(false)
+    expect(deps?.isEligible()).toBe(false)
+    purchase.status = { plan: 'annual' }
+    expect(sync.plusActive()).toBe(true)
+    expect(deps?.isEligible()).toBe(true)
+    auth.hasPlusAccount = false
+    expect(deps?.isEligible()).toBe(false)
   })
 })

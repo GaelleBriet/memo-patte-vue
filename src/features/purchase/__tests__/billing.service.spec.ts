@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { Purchases, type PurchasesPlugin } from '@revenuecat/purchases-capacitor'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BillingError, createBillingService, type BillingService } from '../service/billing.service'
 import { NO_PLUS } from '../logic/plus-status'
@@ -40,6 +40,10 @@ function capacitorRejection(message: string, code: string, data: Record<string, 
   return Object.assign(new Error(message), { code, data })
 }
 
+afterEach(() => {
+  Reflect.deleteProperty(plugin, 'then')
+})
+
 beforeEach(() => {
   vi.clearAllMocks()
   plugin.configure.mockResolvedValue()
@@ -47,6 +51,15 @@ beforeEach(() => {
     offerings([LIFETIME_PACKAGE, ANNUAL_PACKAGE, MONTHLY_PACKAGE]),
   )
   plugin.getCustomerInfo.mockResolvedValue({ customerInfo: customerInfo(null) })
+})
+
+describe('chargement du plugin', () => {
+  it('ne résout jamais une promesse avec le plugin lui-même (proxy Capacitor)', async () => {
+    const then = vi.fn<() => void>()
+    Reflect.set(plugin, 'then', then)
+    await expect(nativeService(API_KEY).listOffers()).resolves.toHaveLength(3)
+    expect(then).not.toHaveBeenCalled()
+  })
 })
 
 describe('billing indisponible', () => {
@@ -114,9 +127,9 @@ describe('initialisation paresseuse', () => {
 describe('listOffers', () => {
   it('liste les trois offres du plus court au plus long, avec leur prix localisé', async () => {
     await expect(nativeService(API_KEY).listOffers()).resolves.toEqual([
-      { plan: 'monthly', priceString: '1,49 €' },
-      { plan: 'annual', priceString: '9,99 €' },
-      { plan: 'lifetime', priceString: '29,99 €' },
+      { plan: 'monthly', priceString: '1,99 €' },
+      { plan: 'annual', priceString: '12,99 €' },
+      { plan: 'lifetime', priceString: '39,99 €' },
     ])
   })
 
@@ -126,7 +139,7 @@ describe('listOffers', () => {
     const service = nativeService(API_KEY)
 
     await expect(service.listOffers()).resolves.toEqual([
-      { plan: 'lifetime', priceString: '29,99 €' },
+      { plan: 'lifetime', priceString: '39,99 €' },
     ])
 
     plugin.getOfferings.mockResolvedValueOnce({ all: {}, current: null })

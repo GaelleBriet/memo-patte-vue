@@ -4,6 +4,9 @@ import {
   accountFirstRoute,
   afterSignInRoute,
   asksSignUp,
+  helpBackRoute,
+  isHelpRoute,
+  helpRoute,
   passwordResetRoute,
   signInReturnRoute,
   signInRoute,
@@ -107,6 +110,7 @@ describe('signInReturnRoute', () => {
     expect(signInReturnRoute('settings-plus')).toEqual({ name: 'settings-plus' })
     expect(signInReturnRoute('home')).toEqual({ name: 'home' })
     expect(signInReturnRoute('settings-account')).toEqual({ name: 'settings-account' })
+    expect(signInReturnRoute('settings-backup')).toEqual({ name: 'settings-backup' })
   })
 
   it('se replie sur l’écran Plus quand l’origine est absente ou inconnue', () => {
@@ -137,11 +141,61 @@ describe('afterSignInRoute', () => {
     expect(afterSignInRoute(query, { step: 'restoring', progress: { done: 0, total: 0 } })).toEqual(
       restore,
     )
-    expect(afterSignInRoute(query, { step: 'waiting-network' })).toEqual(restore)
+    expect(afterSignInRoute(query, { step: 'waiting-network', chosen: true })).toEqual(restore)
     expect(afterSignInRoute(query, { step: 'done' })).toEqual(restore)
+    expect(
+      afterSignInRoute(query, { step: 'send-confirmation', animalCount: 1, firstName: 'Milo' }),
+    ).toEqual(restore)
   })
 
   it('reste sur la connexion quand le serveur n’a pas répondu à temps', () => {
     expect(afterSignInRoute({ from: 'home', restore: '1' }, { step: 'no-answer' })).toBeNull()
+  })
+})
+
+describe('helpRoute et helpBackRoute', () => {
+  it('l’aide emporte l’écran qui l’ouvre dans l’adresse', () => {
+    expect(helpRoute('settings-backup')).toEqual({
+      name: 'settings-help',
+      query: { from: 'settings-backup' },
+    })
+  })
+
+  it('la flèche de l’aide ramène à l’écran d’origine connu', () => {
+    expect(helpBackRoute('settings-backup')).toEqual({ name: 'settings-backup' })
+    expect(helpBackRoute('settings-account-email')).toEqual({ name: 'settings-account-email' })
+  })
+
+  it('l’aide n’emprunte pas la liste des retours de la connexion', () => {
+    expect(helpBackRoute('plus-account')).toEqual({ name: 'settings' })
+    expect(helpBackRoute('home')).toEqual({ name: 'settings' })
+    expect(signInReturnRoute('settings-account-email')).toEqual({ name: 'plus' })
+  })
+
+  it.each([
+    '//evil.com',
+    'http://evil.com',
+    '__proto__',
+    'constructor',
+    'Settings-Backup',
+    'settings-backup ',
+    'settings-help',
+    'x'.repeat(100_000),
+  ])('une origine fabriquée retombe sur les Paramètres : %s', (from) => {
+    expect(helpBackRoute(from)).toEqual({ name: 'settings' })
+  })
+
+  it('se replie sur la liste des Paramètres quand l’origine est absente, inconnue ou libre', () => {
+    expect(helpBackRoute(undefined)).toEqual({ name: 'settings' })
+    expect(helpBackRoute('https://exemple.fr')).toEqual({ name: 'settings' })
+    expect(helpBackRoute(['settings-backup'])).toEqual({ name: 'settings' })
+  })
+})
+
+describe('isHelpRoute', () => {
+  it('reconnaît la route d’Aide et contact, et elle seule', () => {
+    expect(isHelpRoute('settings-help')).toBe(true)
+    expect(isHelpRoute('settings-account-email')).toBe(false)
+    expect(isHelpRoute(undefined)).toBe(false)
   })
 })

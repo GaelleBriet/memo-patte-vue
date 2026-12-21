@@ -27,12 +27,13 @@ import {
   isNote,
   latestBy,
   reportsOf,
+  returnsOf,
   settingsIn,
   touchedJourneys,
 } from './reference-lines'
 import { departureBeaten, duesOf } from './reference-not-due'
 import { arriveReports } from './reference-arrivals'
-import { chooserOf } from './reference-ranks'
+import { chooserOf, staleTurn } from './reference-ranks'
 import { chosenDateOf } from './reference-reports'
 import { shiftKeptByReport, type RewriteContext } from './reference-rewrite'
 import type { ReferenceLine, ReferenceSetting } from './reference-types'
@@ -54,6 +55,7 @@ export function calendarOf(
   const { closedFrom, stoppedAt } = stopDayOf(live.at(-1)!)
   const lines = episodeLinesOf(episode, allLines)
   const reports = reportsOf(lines)
+  const returns = returnsOf(lines)
   const onDeparture = departureBeaten(lines.filter(isNote), reports)
   const notes = lines.filter((line) => isNote(line) && !onDeparture.has(line))
   const noted = new Set([...notes, ...borrowed].map((note) => keyOf(note.dueOn, note.dueTime)))
@@ -222,7 +224,8 @@ export function calendarOf(
       (!plain && !days.has(turn.dueOn) && shiftKeptByReport(turn, reports, rewriteContext)) ||
       movedFromChosenDay(turn)
     for (const turn of [...turns, null]) {
-      if (turn !== null && !lands(turn)) continue
+      if (turn !== null && (!lands(turn) || staleTurn(turn, reports, settingAt, live, notes)))
+        continue
       if (turn !== null && movedFromChosenDay(turn)) turnedFromChosen.add(moveKeyOf(turn))
       const to = turn === null ? last : turn.dueOn < last ? turn.dueOn : last
       const start = later(from, plusDays(grid.floor, 1))
@@ -237,13 +240,13 @@ export function calendarOf(
       landed.push(turn)
       from = plusDays(turn.dueOn, 1)
     }
-    claims.push({ setting, end, segments })
+    claims.push({ setting, end, segments, rhythm: new Set(rhythm) })
   })
 
   const handed = handedOf(claims, chosenRestarts)
   leftDays(
     claims.filter(({ setting }) => !handed.has(setting.id)),
-    reports,
+    [...reports, ...returns],
     closedFrom,
     landed,
   ).forEach((journey, day) => left.set(day, journeyOn(day, journey.setting)))
@@ -254,6 +257,7 @@ export function calendarOf(
   // R7 : un report emporte son heure et les suivantes sans prise.
   const { fallen, arrivedBy } = arriveReports({
     reports,
+    returns,
     days,
     left,
     notes,

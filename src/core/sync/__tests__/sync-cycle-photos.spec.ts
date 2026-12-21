@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { InMemoryDb } from '@/core/db/__tests__/in-memory-db'
 import { ANIMAL_PHOTO_ENTITY } from '@/core/db/schema-statements'
 import { StorageTimeoutError } from '@/core/supabase/storage-timeout'
-import { createSyncOutboxRepository } from '../repository/sync-outbox.repository'
+import { createCarnetPhotosRepository } from '../repository/carnet-photos.repository'
+import { createLocalSyncOutbox } from '../service/local-sync-outbox'
 import type { PhotoDeletePort } from '../service/photo-delete-port'
 import {
   PhotoUploadRefusal,
@@ -134,6 +135,7 @@ describe('createSyncCycle — photos', () => {
       deletes?: PhotoDeletePort
       tables?: SyncableTable[]
       now?: () => Date
+      userId?: () => string | null
     } = {},
   ) {
     const isPhotoInCarnet = options.isPhotoInCarnet ?? (async () => true)
@@ -142,7 +144,7 @@ describe('createSyncCycle — photos', () => {
       outbox,
       pushes,
       tables: options.tables ?? [animalTable(options.order ?? [])],
-      userId: () => 'user-1',
+      userId: options.userId ?? (() => 'user-1'),
       isEligible: () => options.isEligible ?? true,
       now: options.now ?? (() => GRACE_OVER),
       photos: {
@@ -161,7 +163,8 @@ describe('createSyncCycle — photos', () => {
       uploads: PhotoUploadPort,
       deletes: PhotoDeletePort = fakeDeletes(),
     ) {
-      const outbox = createSyncOutboxRepository(db)
+      const outbox = createLocalSyncOutbox(db)
+      const carnetPhotos = createCarnetPhotosRepository(db)
       const cycle = createSyncCycle({
         db,
         outbox,
@@ -173,14 +176,14 @@ describe('createSyncCycle — photos', () => {
           files,
           uploads,
           deletes,
-          isPhotoInCarnet: (name) => outbox.isPhotoInCarnet(name),
-          isPhotoKeptByAnimal: (name) => outbox.isPhotoKeptByAnimal(name),
+          isPhotoInCarnet: (name) => carnetPhotos.isPhotoInCarnet(name),
+          isPhotoKeptByAnimal: (name) => carnetPhotos.isPhotoKeptByAnimal(name),
         },
       })
       return { outbox, cycle }
     }
 
-    async function queuedPhotos(outbox: ReturnType<typeof createSyncOutboxRepository>) {
+    async function queuedPhotos(outbox: ReturnType<typeof createLocalSyncOutbox>) {
       return (await outbox.listPending()).filter(({ entity }) => entity === ANIMAL_PHOTO_ENTITY)
     }
 
@@ -350,7 +353,7 @@ describe('createSyncCycle — photos', () => {
     ['qui n’est pas un JPEG', new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a])],
     ['vide', new Uint8Array()],
   ])(
-    'sort de la file, sans tenter l’envoi ni bloquer les autres, une photo %s',
+    'marque refusée dès le premier cycle, sans tenter l’envoi ni bloquer les autres, une photo %s',
     async (_label, bytes) => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
       const outbox = createFakeOutbox([photoEntry(MILO_PHOTO), photoEntry(LUNA_PHOTO)])
@@ -361,7 +364,9 @@ describe('createSyncCycle — photos', () => {
 
       expect(files.read).toHaveBeenCalledWith(MILO_PHOTO, MAX_PHOTO_BYTES)
       expect(uploads.sent.map(({ fileName }) => fileName)).toEqual([LUNA_PHOTO])
-      expect(outbox.entries()).toEqual([])
+      expect(outbox.entries()).toEqual([
+        { ...photoEntry(MILO_PHOTO), refusedAt: GRACE_OVER.toISOString() },
+      ])
       expect(warn).toHaveBeenCalledOnce()
       expect(JSON.stringify(warn.mock.calls)).not.toContain(MILO_PHOTO)
     },
@@ -396,6 +401,27 @@ describe('createSyncCycle — photos', () => {
       expect(order).toEqual(['ligne a1', 'pull', `effacement ${MILO_PHOTO}`])
       expect(outbox.entries()).toEqual([])
       expect(outbox.lastSyncedAt()).not.toBeNull()
+    })
+
+    it('n’efface rien dans le cloud du compte quitté pendant le pull', async () => {
+      let account: string | null = 'user-1'
+      const table = animalTable([])
+      table.pullPage = async () => {
+        account = null
+        return { rows: [], stamps: [], cursor: null }
+      }
+      const outbox = createFakeOutbox([photoEntry(MILO_PHOTO)])
+      const deletes = fakeDeletes()
+
+      await cycleWith(outbox, fakeFiles(), fakeUploads(), {
+        ...unused,
+        deletes,
+        tables: [table],
+        userId: () => account,
+      }).runCycle()
+
+      expect(deletes.deleted).toEqual([])
+      expect(outbox.entries()).toEqual([photoEntry(MILO_PHOTO)])
     })
 
     it('garde la photo dans le cloud, sans requête, tant que son fichier existe : « Annuler » peut la rendre', async () => {
@@ -552,7 +578,8 @@ describe('createSyncCycle — photos', () => {
       let plusActive = true
       let now = new Date('2026-10-20T08:00:00.000Z')
       const remoteRows: SyncRow[] = []
-      const outbox = createSyncOutboxRepository(db)
+      const outbox = createLocalSyncOutbox(db)
+      const carnetPhotos = createCarnetPhotosRepository(db)
       const uploads = fakeUploads(order)
       const deletes = fakeDeletes(order)
       const animals: SyncableTable = {
@@ -587,8 +614,8 @@ describe('createSyncCycle — photos', () => {
           files,
           uploads,
           deletes,
-          isPhotoInCarnet: (name) => outbox.isPhotoInCarnet(name),
-          isPhotoKeptByAnimal: (name) => outbox.isPhotoKeptByAnimal(name),
+          isPhotoInCarnet: (name) => carnetPhotos.isPhotoInCarnet(name),
+          isPhotoKeptByAnimal: (name) => carnetPhotos.isPhotoKeptByAnimal(name),
         },
       })
       return {
@@ -654,7 +681,7 @@ describe('createSyncCycle — photos', () => {
       setNow('2026-10-23T19:01:00.000Z')
       await cycle.runCycle()
 
-      const outbox = createSyncOutboxRepository(db)
+      const outbox = createLocalSyncOutbox(db)
       await outbox.startRestore('replace')
       const { before, after } = outbox.restoreStatements({ mode: 'replace', cursors: [] })
       await db.runMany([...before, ...after])
@@ -699,7 +726,7 @@ describe('createSyncCycle — photos', () => {
       const files = fakeFiles({ [MILO_PHOTO]: jpeg() })
       await insertAnimal(db, ANIMAL_ID, '2026-09-01T08:00:00.000Z', 'Milo', MILO_PHOTO)
       vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-23T08:00:00.000Z') })
-      await createSyncOutboxRepository(db).enableAndQueueWholeCarnet()
+      await createLocalSyncOutbox(db).enableAndQueueWholeCarnet()
       const { cycle, uploads, deletes, remoteRows, setNow } = realBaseCycle(files, order)
       uploads.failures.set(MILO_PHOTO, () => new Error('fetch failed'))
       remoteRows.push({
@@ -780,7 +807,7 @@ describe('createSyncCycle — photos', () => {
   describe('envoi qui échoue', () => {
     const TOO_LARGE = () => new PhotoUploadRefusal('413 EntityTooLarge')
 
-    it('sort de la file une photo refusée trois fois de la même façon, sans faire échouer le cycle', async () => {
+    it('marque refusée une photo refusée trois fois de la même façon, sans faire échouer le cycle', async () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
       const outbox = createFakeOutbox([photoEntry(MILO_PHOTO)])
       const uploads = fakeUploads()
@@ -793,11 +820,32 @@ describe('createSyncCycle — photos', () => {
 
       await expect(cycle.runCycle()).resolves.toBeUndefined()
 
-      expect(outbox.entries()).toEqual([])
+      expect(outbox.entries()).toEqual([
+        { ...photoEntry(MILO_PHOTO), attempts: 3, refusedAt: GRACE_OVER.toISOString() },
+      ])
       expect(warn).toHaveBeenCalledOnce()
       const logged = JSON.stringify(warn.mock.calls)
       expect(logged).toContain('413 EntityTooLarge')
       expect(logged).not.toContain(MILO_PHOTO)
+    })
+
+    it('ne renvoie plus la photo refusée aux cycles suivants', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {})
+      const outbox = createFakeOutbox([photoEntry(MILO_PHOTO)])
+      const uploads = fakeUploads()
+      let sends = 0
+      uploads.failures.set(MILO_PHOTO, () => {
+        sends += 1
+        return TOO_LARGE()
+      })
+      const cycle = cycleWith(outbox, fakeFiles({ [MILO_PHOTO]: jpeg() }), uploads)
+      await cycle.runCycle().catch(() => {})
+      await cycle.runCycle().catch(() => {})
+      await cycle.runCycle()
+
+      await expect(cycle.runCycle()).resolves.toBeUndefined()
+
+      expect(sends).toBe(3)
     })
 
     it('recompte depuis zéro quand la photo est remise en file entre deux refus', async () => {

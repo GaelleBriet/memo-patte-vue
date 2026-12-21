@@ -13,10 +13,21 @@ import type {
   TreatmentViewInput,
 } from '../types'
 import { buildView, type TreatmentView } from '../view'
-import { applied, shiftOfDay, shiftWritten, without, written } from './changes'
+import { shiftOfDay, shiftWritten, without, written } from './changes'
 import { linesAfter, livesOn, lostToEnd, outcome } from './outcome'
-import { chosenArrivalKept, opensRhythm, reportsOf, reportToRewrite } from './moved-report'
-import { strandsNote } from './reports'
+import {
+  arrivalOnGridDay,
+  chosenArrivalKept,
+  followerLines,
+  homeBeforeChosen,
+  homeLine,
+  lastOfPair,
+  opensRhythm,
+  reportsOf,
+  reportToRewrite,
+  rewriteStrands,
+  sharedArrival,
+} from './moved-report'
 
 export type MoveGesture = Omit<Extract<Gesture, { kind: 'move' }>, 'kind'>
 
@@ -29,6 +40,8 @@ export type MoveBounds = { earliest: Day; latest: Day | null; excluded: Day[] }
 type MovePlan = {
   moved: Due
   existing: Line | undefined
+  /** R7, #1274 : le report arrivé sur la journée qui part, réécrit vers la même arrivée. */
+  follower: Line | undefined
   dayShift: Line | undefined
   bounds: MoveBounds
 }
@@ -78,26 +91,6 @@ function movedDue(view: TreatmentView, rest: TreatmentView, due: Due, existing?:
   )
 }
 
-// G13, R6 : réécrit vers l'échéance qu'il remplace, le report laisserait une prise sans échéance.
-function rewriteStrands(
-  input: TreatmentViewInput,
-  view: TreatmentView,
-  existing: Line,
-  moved: Due,
-): boolean {
-  if (keyOf(moved.dueOn, moved.dueTime) === keyOf(existing.dueOn, existing.dueTime)) return false
-  const line: LineFields = {
-    ...moved,
-    status: 'postponed',
-    givenOn: null,
-    targetOn: existing.targetOn,
-  }
-  return strandsNote(
-    view,
-    buildView(applied(input, [{ action: 'rewrite', id: existing.id, line }])),
-  )
-}
-
 function planOf(
   input: TreatmentViewInput,
   due: Due,
@@ -113,10 +106,18 @@ function planOf(
   const ids = new Set(episode.map(({ id }) => id))
   const notedOn = (day: Day) =>
     input.lines.some((line) => isTaken(line) && ids.has(line.settingId) && line.dueOn === day)
-  const existing = reportToRewrite(input, view, ids, due, notedOn, carried)
+  const found = reportToRewrite(input, view, ids, due, notedOn, carried)
+  const arrival = found === undefined || carried ? null : arrivalOnGridDay(input, view, found, due)
+  if (arrival !== null && 'refusal' in arrival) return arrival.refusal
+  const follower = arrival?.follower
+  const existing = follower === undefined ? found : undefined
   if (existing !== undefined && notedOn(existing.targetOn!)) return { reason: 'arrival-logged' }
   // R7, R9.2 : partie de son arrivée, la dose rendrait au jour les heures du nouveau rythme.
   if (existing !== undefined && opensRhythm(view, existing)) return { reason: 'not-movable' }
+  const shared = existing === undefined || carried ? undefined : sharedArrival(view, existing)
+  if (shared !== undefined) {
+    return { reason: 'arrival-shared', on: lastOfPair(existing!, shared).dueOn }
+  }
   const locked = reportsOf(view, ids).some((report) => report.targetOn === due.dueOn)
   if (existing === undefined && locked && view.dueState(due) !== 'pending') {
     return { reason: 'arrival-logged' }
@@ -128,7 +129,9 @@ function planOf(
     return { reason: 'later-dose' }
   }
   const dayShift = shiftOfDay(input.lines, existing?.dueOn ?? moved.dueOn)
-  const ignored = new Set([existing?.id, dayShift?.id].filter((id) => id !== undefined))
+  const ignored = new Set(
+    [existing?.id, follower?.id, dayShift?.id].filter((id) => id !== undefined),
+  )
   const livesAt = [moved.dueOn, existing?.targetOn ?? moved.dueOn].sort()[0]!
   // R6 : un décalage déplacerait la grille sous l'échéance d'origine d'une dose avancée plus loin.
   const dayOf = shiftsFollowing ? undefined : livesOn
@@ -162,18 +165,24 @@ function planOf(
       .find(({ state }) => state === 'pending')?.due.dueOn
     if (nextOn !== undefined) {
       const cap = latest !== null && latest < plusDays(nextOn, -1) ? latest : plusDays(nextOn, -1)
-      if (cap < earliest || (earliest === cap && cap === moved.dueOn)) {
+      // Q59, Q60 : un report revient à son jour d'origine, même seul possible, s'il y remet une dose.
+      const home = homeBeforeChosen(input, { existing, moved, dayShift }, due)
+      const restores =
+        existing !== undefined &&
+        (alone.slots(moved.dueOn, moved.dueOn).length > 0 ||
+          (home !== undefined && !('reason' in home)))
+      if (cap < earliest || (earliest === cap && cap === moved.dueOn && !restores)) {
         return { reason: 'no-date-alone' }
       }
       latest = cap
     }
   }
   const excluded = reportsOf(view, ids)
-    .filter(({ id, dueOn }) => id !== existing?.id && dueOn !== moved.dueOn)
+    .filter(({ id, dueOn }) => !ignored.has(id) && dueOn !== moved.dueOn)
     .map(({ dueOn }) => dueOn)
     .filter((day) => day >= earliest && (latest === null || day <= latest))
   const bounds = { earliest, latest, excluded: [...new Set(excluded)].sort() }
-  return { moved, existing, dayShift, bounds }
+  return { moved, existing, follower, dayShift, bounds }
 }
 
 /** « Prochaine dose » : bornes du déplacement (TR-9, G6, G8, Q20, Q2 a), ou pourquoi il est refusé (G7, Q25). */
@@ -198,17 +207,17 @@ function boundsRefusal(bounds: MoveBounds, to: Day): Refusal | null {
 // décalage, ancré au jour d'arrivée, seulement quand les doses suivantes le suivent.
 function reportLines(
   input: TreatmentViewInput,
-  { moved, existing, dayShift }: MovePlan,
+  { moved, existing, follower, dayShift }: MovePlan,
   to: Day,
   shiftsFollowing: boolean,
   due: Due,
 ): LineChange[] {
   const dropShift: LineChange[] =
     dayShift === undefined ? [] : [{ action: 'delete', id: dayShift.id }]
-  if (to === moved.dueOn) {
-    return existing === undefined ? [] : [{ action: 'delete', id: existing.id }, ...dropShift]
-  }
   const line: LineFields = { ...moved, status: 'postponed', givenOn: null, targetOn: to }
+  if (to === moved.dueOn) {
+    return existing === undefined ? [] : [homeLine(input, existing, dayShift, line), ...dropShift]
+  }
   // Q-a : repris sur son arrivée, le report garde l'heure de la dose qu'on y a touchée.
   const touched =
     existing !== undefined && due.dueOn === existing.targetOn ? due.dueTime : undefined
@@ -229,7 +238,8 @@ function reportLines(
                 ? line
                 : { ...line, previousTargetTime: touched },
         }
-  if (!shiftsFollowing) return [report, ...dropShift]
+  const follows = followerLines(follower, to)
+  if (!shiftsFollowing) return [report, ...follows, ...dropShift]
   // R6, R7 : le décalage appartient au rythme en vigueur ce jour-là, sinon il serait dépassé.
   const inForce = buildView(input).settingAt(moved.dueOn)?.id ?? moved.settingId
   const at = { ...moved, settingId: inForce }
@@ -241,16 +251,20 @@ function reportLines(
           line: { ...at, status: 'shift', givenOn: null, targetOn: to },
         }
       : shiftWritten(input.lines, at, to)
-  return [report, shift]
+  return [report, ...follows, shift]
 }
 
 /** R7 : le report de la dose, seul ou avec sa ligne de décalage ancrée au jour d'arrivée (R6). */
 export function moveDose(input: TreatmentViewInput, gesture: MoveGesture): GestureResult {
   const { due, to, shiftsFollowing } = gesture
-  const plan = planOf(input, due, shiftsFollowing)
-  if ('reason' in plan) return { refusal: plan }
-  const refusal = boundsRefusal(plan.bounds, to)
+  const found = planOf(input, due, shiftsFollowing)
+  if ('reason' in found) return { refusal: found }
+  const refusal = boundsRefusal(found.bounds, to)
   if (refusal !== null) return { refusal }
+  const home =
+    to === found.moved.dueOn && !shiftsFollowing ? homeBeforeChosen(input, found, due) : undefined
+  if (home !== undefined && 'reason' in home) return { refusal: home }
+  const plan = home === undefined ? found : { ...found, moved: home }
   const { moved, existing } = plan
   if (existing !== undefined && to === existing.targetOn)
     return outcome(input, [], { offersShift: true })

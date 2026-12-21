@@ -1,4 +1,4 @@
-import { hoursOf, sameFrequency, sameHours } from './grid'
+import { chosenAtOf, hoursOf, isOnGrid, sameFrequency, sameHours } from './grid'
 import type { Span } from './settings'
 import type { Day, Hour, Line, LineEffect, Setting } from './types'
 
@@ -43,8 +43,55 @@ function arriving(report: Line, own: Hour | undefined, others: readonly Hour[]):
   return [...new Set([taken ? own : report.dueTime, ...others])].sort()
 }
 
-/** Q1, R3 : le réglage dont la date choisie était l'ancienne arrivée d'un report redéplacé. */
+/**
+ * Q1, R3 : le réglage dont la date choisie était l'ancienne arrivée d'un report redéplacé, quand le
+ * report est plus récent que le « Modifier » qui l'a choisie (Q26, Q40).
+ */
 export function oldArrivalChooser(
+  report: Line,
+  span: Pick<Span, 'settingAt' | 'live'>,
+): Setting | undefined {
+  const setting = chosenOldArrival(report, span)
+  return setting !== undefined && report.decidedAt > chosenAtOf(setting) ? setting : undefined
+}
+
+/**
+ * Q26, Q39 (#1231) : plus ancien que le « Modifier » de la date choisie qui était son ancienne arrivée,
+ * parti d'une journée que sa grille n'a pas, le report est sans effet, sauf si une dose qu'il apporte
+ * a été donnée avant ce « Modifier » (Q41).
+ */
+export function outdatedByChosenDate(
+  report: Line,
+  span: Pick<Span, 'settingAt' | 'live'>,
+  notes: readonly Line[],
+): boolean {
+  const setting = chosenOldArrival(report, span)
+  if (setting === undefined || report.decidedAt > chosenAtOf(setting)) return false
+  if (isOnGrid(setting.firstDueOn, setting.frequency, report.dueOn)) return false
+  return !notes.some(
+    (note) =>
+      note.status === 'given' &&
+      note.decidedAt <= chosenAtOf(setting) &&
+      note.dueOn === report.targetOn &&
+      (report.dueTime === null || note.dueTime === null || note.dueTime >= report.dueTime),
+  )
+}
+
+/** R6, 6b (Q41) : le décalage suit son report ; sans effet avec lui. */
+export function turnOfOutdatedReport(
+  turn: Line,
+  lines: { reports: readonly Line[]; notes: readonly Line[] },
+  span: Pick<Span, 'settingAt' | 'live'>,
+): boolean {
+  return lines.reports.some(
+    (report) =>
+      report.dueOn === turn.dueOn &&
+      report.targetOn === turn.targetOn &&
+      outdatedByChosenDate(report, span, lines.notes),
+  )
+}
+
+function chosenOldArrival(
   report: Line,
   span: Pick<Span, 'settingAt' | 'live'>,
 ): Setting | undefined {

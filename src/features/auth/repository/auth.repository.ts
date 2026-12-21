@@ -1,11 +1,13 @@
-import type { AuthError, Session, SupabaseClient, User } from '@supabase/supabase-js'
+import type { AuthError, Session, SupabaseClient } from '@supabase/supabase-js'
 
 import type { AppLocale } from '@/core/i18n'
-import { AUTH_STORAGE_KEY } from '@/core/supabase/auth-storage'
+import { onSessionUnreadable } from '@/core/supabase/auth-storage'
 import { loadSupabaseClient } from '@/core/supabase/load-client'
-import { errorSummary } from '@/shared/utils/error-summary'
 
-import { AccountError, type AccountErrorReason } from '../logic/account-error'
+import { AccountError } from '../logic/account-error'
+import { accountErrorFrom } from '../logic/account-error-from'
+import { accountIdentityOf, type AccountIdentity } from '../logic/account-identity-of'
+import { createSessionRevocation } from './session-revocation.repository'
 
 export type AuthSession = { userId: string }
 
@@ -14,10 +16,6 @@ export type SignUpOutcome =
 
 export type SessionCheck =
   { kind: 'active'; session: AuthSession } | { kind: 'needs-refresh' } | { kind: 'needs-sign-in' }
-
-/** `password` dès que le compte a un mot de passe, même ouvert avec Google ce jour-là. */
-export type AccountIdentity =
-  { kind: 'password'; email: string } | { kind: 'google'; email: string; subject: string }
 
 export type AuthRepository = {
   /** `locale` choisit la langue de l'e-mail qui porte le code. */
@@ -46,6 +44,10 @@ export type AuthRepository = {
   signOut(): Promise<void>
   /** Comme `signOut`, sans fermer les autres appareils du compte. Ne lève pas. */
   discardSession(): Promise<void>
+  /** Efface la session et ses clés PKCE de l'appareil, sans rien envoyer à Supabase. Ne lève pas. */
+  forgetSession(): Promise<void>
+  /** Le coffre de l'appareil n'a pas pu rendre la session : elle est oubliée, la personne est déconnectée. */
+  onSessionUnreadable(listener: () => void): void
   restoreSession(): Promise<SessionCheck>
   refreshSession(): Promise<SessionCheck>
   /** Lit la session de l'appareil ; `null` sans session. */
@@ -58,53 +60,8 @@ export type AuthDependencies = {
   loadClient?: () => Promise<SupabaseClient>
 }
 
-/** Hors ligne, Supabase retente le rafraîchissement pendant 30 s avant d'abandonner. */
-export const SIGN_OUT_TIMEOUT_MS = 3_000
-
-const REASONS_BY_CODE: Record<string, AccountErrorReason> = {
-  email_exists: 'email-taken',
-  user_already_exists: 'email-taken',
-  invalid_credentials: 'invalid-credentials',
-  current_password_invalid: 'invalid-credentials',
-  current_password_mismatch: 'invalid-credentials',
-  weak_password: 'weak-password',
-  same_password: 'same-password',
-  email_not_confirmed: 'email-not-confirmed',
-  otp_expired: 'invalid-code',
-  over_email_send_rate_limit: 'email-rate-limited',
-}
-
 function isRetryable(error: AuthError | null): boolean {
   return error?.name === 'AuthRetryableFetchError'
-}
-
-export function accountErrorFrom(cause: unknown): AccountError {
-  if (cause instanceof AccountError) return cause
-  const { name, status, code } = (cause ?? {}) as Partial<AuthError>
-  if (name === 'AuthRetryableFetchError' && status === 0) {
-    return new AccountError('offline', { cause })
-  }
-  return new AccountError((code && REASONS_BY_CODE[code]) || 'unknown', { cause })
-}
-
-type Revocation = { ok: true } | { ok: false; trace: string }
-
-const REVOKED: Revocation = { ok: true }
-
-function failedRevocation(cause: unknown): Revocation {
-  return { ok: false, trace: errorSummary(cause) }
-}
-
-export function accountIdentityOf(user: User): AccountIdentity {
-  const providers = user.app_metadata.providers ?? [user.app_metadata.provider]
-  const google = user.identities?.find((identity) => identity.provider === 'google')
-  if (providers.includes('email') || !google) return { kind: 'password', email: user.email ?? '' }
-  const data = google.identity_data ?? {}
-  return {
-    kind: 'google',
-    email: typeof data.email === 'string' ? data.email : (user.email ?? ''),
-    subject: typeof data.sub === 'string' ? data.sub : google.id,
-  }
 }
 
 /** Lève `AccountError`, `invalid-credentials` pour un mot de passe faux, sans rien envoyer sans session. */
@@ -120,15 +77,6 @@ export async function signInAgainWithPassword(
   return data.session
 }
 
-/** Un seul délai pour les deux tentatives de `signOut` : la seconde n'ajoute jamais d'attente. */
-function revocationTimeout(): { reached: Promise<Revocation>; clear: () => void } {
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const reached = new Promise<Revocation>((resolve) => {
-    timer = setTimeout(() => resolve({ ok: false, trace: 'délai dépassé' }), SIGN_OUT_TIMEOUT_MS)
-  })
-  return { reached, clear: () => clearTimeout(timer) }
-}
-
 function sessionOf(session: Session): AuthSession {
   return { userId: session.user.id }
 }
@@ -136,34 +84,6 @@ function sessionOf(session: Session): AuthSession {
 function checkOf(session: Session | null, error: AuthError | null): SessionCheck {
   if (session) return { kind: 'active', session: sessionOf(session) }
   return isRetryable(error) ? { kind: 'needs-refresh' } : { kind: 'needs-sign-in' }
-}
-
-function pendingPkceFlowIds(): string[] {
-  try {
-    const index: unknown = JSON.parse(
-      localStorage.getItem(`${AUTH_STORAGE_KEY}-flows-code-verifier`) ?? '[]',
-    )
-    return Array.isArray(index) ? index.filter((id) => typeof id === 'string') : []
-  } catch {
-    return []
-  }
-}
-
-function forgetStoredSession(): void {
-  const keys = [
-    ...pendingPkceFlowIds().map((id) => `${AUTH_STORAGE_KEY}-flow-${id}-code-verifier`),
-    `${AUTH_STORAGE_KEY}-flows-code-verifier`,
-    `${AUTH_STORAGE_KEY}-code-verifier`,
-    `${AUTH_STORAGE_KEY}-user`,
-    AUTH_STORAGE_KEY,
-  ]
-  for (const key of keys) {
-    try {
-      localStorage.removeItem(key)
-    } catch (cause) {
-      console.warn('Session non effacée de l’appareil :', errorSummary(cause))
-    }
-  }
 }
 
 export function createAuthRepository({
@@ -190,14 +110,7 @@ export function createAuthRepository({
     return loaded
   }
 
-  function revoke(scope: 'global' | 'local'): Promise<Revocation> {
-    return client()
-      .then((supabase) => supabase.auth.signOut({ scope }))
-      .then(
-        ({ error }) => (error ? failedRevocation(error) : REVOKED),
-        (cause: unknown) => failedRevocation(cause),
-      )
-  }
+  const revocation = createSessionRevocation(client)
 
   async function withClient<T>(operation: (supabase: SupabaseClient) => Promise<T>): Promise<T> {
     try {
@@ -313,23 +226,11 @@ export function createAuthRepository({
         return sessionOf(data.session)
       }),
 
-    async signOut() {
-      const timeout = revocationTimeout()
-      const outcome = await Promise.race([revoke('global'), timeout.reached])
-      if (!outcome.ok) {
-        console.warn('Session non invalidée auprès de Supabase :', outcome.trace)
-        await Promise.race([revoke('local'), timeout.reached])
-        forgetStoredSession()
-      }
-      timeout.clear()
-    },
+    signOut: revocation.signOut,
 
-    async discardSession() {
-      const timeout = revocationTimeout()
-      const outcome = await Promise.race([revoke('local'), timeout.reached])
-      if (!outcome.ok) forgetStoredSession()
-      timeout.clear()
-    },
+    discardSession: revocation.discardSession,
+    forgetSession: revocation.forgetSession,
+    onSessionUnreadable,
 
     async restoreSession() {
       const { data, error } = await (await client()).auth.getSession()

@@ -1,4 +1,4 @@
-import type { Hour } from './reference-grid'
+import { isOnGrid, type Hour } from './reference-grid'
 import type { ReferenceLine, ReferenceSetting } from './reference-types'
 
 /**
@@ -65,8 +65,62 @@ function landing(
   return [...new Set([at, ...joining])].sort()
 }
 
-/** Q1 : le réglage dont la date choisie était l'ancienne arrivée d'un report. */
+/**
+ * Q1 : le réglage dont la date choisie était l'ancienne arrivée d'un report, quand le report est plus
+ * récent que le « Modifier » qui l'a choisie (Q26, Q40).
+ */
 export function chooserOf(
+  report: ReferenceLine,
+  settingAt: (day: string) => ReferenceSetting | undefined,
+  live: readonly ReferenceSetting[],
+): ReferenceSetting | undefined {
+  const drawer = oldArrivalDrawer(report, settingAt, live)
+  return drawer !== undefined && report.decidedAt > chosenAt(drawer) ? drawer : undefined
+}
+
+/**
+ * Q26, Q39 : un report plus ancien que le « Modifier » de la date choisie qui était son ancienne
+ * arrivée, parti d'un jour que sa grille n'a pas, est sans effet, sauf dose arrivée donnée avant lui (Q41).
+ */
+export function staleBeforeChosenDate(
+  report: ReferenceLine,
+  settingAt: (day: string) => ReferenceSetting | undefined,
+  live: readonly ReferenceSetting[],
+  notes: readonly ReferenceLine[],
+): boolean {
+  const drawer = oldArrivalDrawer(report, settingAt, live)
+  if (drawer === undefined || report.decidedAt > chosenAt(drawer)) return false
+  if (isOnGrid(drawer.firstDueOn, drawer.frequency, report.dueOn)) return false
+  const arrived = (hour: string | null) =>
+    report.dueTime === null || hour === null || hour >= report.dueTime
+  return !notes.some(
+    (note) =>
+      note.status === 'given' &&
+      note.decidedAt <= chosenAt(drawer) &&
+      note.dueOn === report.targetOn &&
+      arrived(note.dueTime),
+  )
+}
+
+// Q45 : la date se choisit à l'ouverture du réglage, ou quand une réécriture date sa grille.
+const chosenAt = (setting: ReferenceSetting) =>
+  [setting.createdAt, setting.gridWrittenAt ?? setting.createdAt].sort().at(-1)!
+
+/** R6, 6b (Q41) : un décalage ne vaut pas quand le report de sa journée, vers le même jour, est sans effet. */
+export function staleTurn(
+  turn: ReferenceLine,
+  reports: readonly ReferenceLine[],
+  settingAt: (day: string) => ReferenceSetting | undefined,
+  live: readonly ReferenceSetting[],
+  notes: readonly ReferenceLine[],
+): boolean {
+  const own = reports.find(
+    (report) => report.dueOn === turn.dueOn && report.targetOn === turn.targetOn,
+  )
+  return own !== undefined && staleBeforeChosenDate(own, settingAt, live, notes)
+}
+
+function oldArrivalDrawer(
   report: ReferenceLine,
   settingAt: (day: string) => ReferenceSetting | undefined,
   live: readonly ReferenceSetting[],

@@ -4,15 +4,13 @@ import { restartApp } from '@/core/app-lifecycle/restart-app'
 import { getDeviceRepository } from '@/core/device/device.repository'
 import { cancelAllNotifications } from '@/core/notifications'
 import { deleteAllPhotos } from '@/core/photos/photo-storage'
-import {
-  getSyncOutboxRepository,
-  type SyncOutboxRepository,
-} from '@/core/sync/repository/sync-outbox.repository'
+import { getLocalSyncOutbox, type LocalSyncOutbox } from '@/core/sync/service/local-sync-outbox'
 import {
   getAnimalsRepository,
   type AnimalsRepository,
 } from '@/features/animals/repository/animals.repository'
 import {
+  forgetDeviceSession,
   isSignedInOnDevice,
   signOutDevice,
 } from '@/features/auth/service/device-account-state.service'
@@ -37,8 +35,9 @@ export type DeviceEraseDependencies = {
   animals: Provider<Pick<AnimalsRepository, 'eraseAll'>>
   /** Toute table qui référence un animal, et les autres tables de l'appareil. */
   tables: Provider<{ eraseAllStatement(): SqlStatement }>[]
-  syncOutbox: Provider<Pick<SyncOutboxRepository, 'listPending' | 'eraseAllStatements'>>
+  syncOutbox: Provider<Pick<LocalSyncOutbox, 'listPending' | 'countRefused' | 'eraseAllStatements'>>
   account: { isSignedIn(): boolean; signOut(): Promise<void> }
+  session: { forget(): Promise<void> }
   notifications: { cancelAll(): Promise<void>; rebuild(): Promise<void> }
   photos: { deleteAll(): Promise<void> }
   analytics: { optOut(): Promise<void> }
@@ -51,6 +50,7 @@ export function createDeviceEraseService({
   tables,
   syncOutbox,
   account,
+  session,
   notifications,
   photos,
   analytics,
@@ -82,8 +82,9 @@ export function createDeviceEraseService({
       const signedIn = account.isSignedIn()
       if (!signedIn) return { signedIn, hasUnsyncedChanges: false }
       try {
-        const pending = await (await syncOutbox()).listPending()
-        return { signedIn, hasUnsyncedChanges: pending.length > 0 }
+        const outbox = await syncOutbox()
+        const [pending, refused] = await Promise.all([outbox.listPending(), outbox.countRefused()])
+        return { signedIn, hasUnsyncedChanges: pending.length > 0 || refused > 0 }
       } catch (cause) {
         console.warn('File de synchro illisible :', errorSummary(cause))
         return { signedIn, hasUnsyncedChanges: true }
@@ -96,6 +97,7 @@ export function createDeviceEraseService({
      */
     async erase(): Promise<void> {
       if (account.isSignedIn()) await account.signOut()
+      await attempt('session', session.forget)
       await notifications.cancelAll()
       try {
         await eraseDatabase()
@@ -125,8 +127,9 @@ export const deviceEraseService = createDeviceEraseService({
     getCarnetSettingsRepository,
     getDeviceRepository,
   ],
-  syncOutbox: getSyncOutboxRepository,
+  syncOutbox: getLocalSyncOutbox,
   account: { isSignedIn: isSignedInOnDevice, signOut: signOutDevice },
+  session: { forget: forgetDeviceSession },
   notifications: {
     cancelAll: () => cancelAllDueReminders({ cancelAllNotifications }),
     rebuild: syncAllReminders,

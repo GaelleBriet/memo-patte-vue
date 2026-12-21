@@ -36,7 +36,10 @@ function nextStamp(input: TreatmentViewInput): string {
   return new Date(Date.parse(latest) + 1000).toISOString()
 }
 
-function recorded(input: TreatmentViewInput, changes: readonly LineChange[]): TreatmentViewInput {
+export function recorded(
+  input: TreatmentViewInput,
+  changes: readonly LineChange[],
+): TreatmentViewInput {
   return changes.reduce((carnet, change) => {
     if (change.action === 'delete') {
       return { ...carnet, lines: carnet.lines.filter(({ id }) => id !== change.id) }
@@ -71,7 +74,7 @@ const current = (input: TreatmentViewInput) => treatmentView(input).currentSetti
 export function given(
   input: TreatmentViewInput,
   dueOn: string,
-  dueTime: string,
+  dueTime: string | null,
   status: 'given' | 'missed' = 'given',
 ) {
   const due = { settingId: current(input), dueOn, dueTime }
@@ -111,7 +114,7 @@ export function moved(
 }
 
 /** « Supprimer » une prise notée. */
-export function removed(input: TreatmentViewInput, dueOn: string, dueTime: string) {
+export function removed(input: TreatmentViewInput, dueOn: string, dueTime: string | null) {
   const note = input.lines.find(
     (line) => line.status === 'given' && line.dueOn === dueOn && line.dueTime === dueTime,
   )!

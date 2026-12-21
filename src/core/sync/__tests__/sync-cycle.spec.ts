@@ -588,6 +588,8 @@ describe('createSyncCycle', () => {
       return animal
     }
 
+    const REFUSED_AT = '2026-10-24T10:00:00.000Z'
+
     function cycleWith(outbox: ReturnType<typeof createFakeOutbox>, tables: SyncableTable[]) {
       return createSyncCycle({
         db,
@@ -596,6 +598,7 @@ describe('createSyncCycle', () => {
         tables,
         userId: () => 'user-1',
         isEligible: () => true,
+        now: () => new Date(REFUSED_AT),
       })
     }
 
@@ -632,7 +635,55 @@ describe('createSyncCycle', () => {
       expect(outbox.cursor('animal')).toBe(T_ROW)
     })
 
-    it('sort de la file une ligne refusée trois fois par le même CHECK, sans faire échouer le cycle', async () => {
+    describe('requête restée sans réponse', () => {
+      const NO_ANSWER = {
+        code: '',
+        message: 'AbortError: Requête Supabase sans réponse après 30 s.',
+      }
+
+      it('arrête l’envoi à la première ligne, garde les suivantes en file et ne tire pas', async () => {
+        const animal = refusingAnimal(() => NO_ANSWER)
+        const outbox = createFakeOutbox([entry('animal', 'a1'), entry('animal', 'a2')])
+
+        await expect(cycleWith(outbox, [animal]).runCycle()).rejects.toBe(NO_ANSWER)
+
+        expect(animal.pushed).toEqual([])
+        expect(outbox.entries()).toEqual([
+          { ...entry('animal', 'a1'), attempts: 1 },
+          entry('animal', 'a2'),
+        ])
+        expect(animal.pullCalls).toEqual([])
+        expect(outbox.lastSyncedAt()).toBeNull()
+      })
+
+      it('ne tire pas quand l’envoi ne s’ouvre pas', async () => {
+        const animal = fakeTable('animal', [page([row('a9', T_ROW, 'Oscar')], T_ROW)])
+        animal.localRows.set('a1', row('a1', T_ROW, 'Milo'))
+        const outbox = createFakeOutbox([entry('animal', 'a1')])
+        pushes.open = vi.fn<typeof pushes.open>().mockRejectedValue(NO_ANSWER)
+
+        await expect(cycleWith(outbox, [animal]).runCycle()).rejects.toBe(NO_ANSWER)
+
+        expect(animal.pullCalls).toEqual([])
+        expect(outbox.entries()).toEqual([entry('animal', 'a1')])
+      })
+
+      it('un refus du serveur plus tôt dans l’envoi n’empêche pas l’arrêt', async () => {
+        const animal = fakeTable('animal', [page([row('a9', T_ROW, 'Oscar')], T_ROW)])
+        for (const id of ['a1', 'a2', 'a3']) animal.localRows.set(id, row(id, T_ROW, id))
+        animal.pushRow = async (_userId, sent) => {
+          throw sent.id === 'a1' ? CHECK_REFUSAL : NO_ANSWER
+        }
+        const outbox = createFakeOutbox(['a1', 'a2', 'a3'].map((id) => entry('animal', id)))
+
+        await expect(cycleWith(outbox, [animal]).runCycle()).rejects.toBe(NO_ANSWER)
+
+        expect(outbox.entries().map(({ attempts }) => attempts)).toEqual([1, 1, 0])
+        expect(animal.pullCalls).toEqual([])
+      })
+    })
+
+    it('marque refusée une ligne refusée trois fois par le même CHECK, sans faire échouer le cycle', async () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
       const animal = refusingAnimal(() => CHECK_REFUSAL)
       const outbox = createFakeOutbox([entry('animal', 'a1')])
@@ -644,10 +695,33 @@ describe('createSyncCycle', () => {
 
       await expect(cycle.runCycle()).resolves.toBeUndefined()
 
-      expect(outbox.entries()).toEqual([])
+      expect(outbox.entries()).toEqual([
+        { ...entry('animal', 'a1'), attempts: 3, refusedAt: REFUSED_AT },
+      ])
       expect(outbox.lastSyncedAt()).not.toBeNull()
       expect(warn).toHaveBeenCalledOnce()
       warn.mockRestore()
+    })
+
+    it('ne renvoie plus la ligne refusée aux cycles suivants', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {})
+      let sends = 0
+      const animal = refusingAnimal(() => {
+        sends += 1
+        return CHECK_REFUSAL
+      })
+      const outbox = createFakeOutbox([entry('animal', 'a1')])
+      const cycle = cycleWith(outbox, [animal])
+      await cycle.runCycle().catch(() => {})
+      await cycle.runCycle().catch(() => {})
+      await cycle.runCycle()
+
+      await expect(cycle.runCycle()).resolves.toBeUndefined()
+
+      expect(sends).toBe(3)
+      expect(outbox.entries()).toEqual([
+        { ...entry('animal', 'a1'), attempts: 3, refusedAt: REFUSED_AT },
+      ])
     })
 
     it('ne journalise de la ligne refusée ni le nom de l’animal ni ses dates', async () => {
@@ -681,8 +755,53 @@ describe('createSyncCycle', () => {
       await expect(cycle.runCycle()).rejects.toBe(refusal)
       await cycle.runCycle()
 
-      expect(outbox.entries()).toEqual([])
+      expect(outbox.entries()).toEqual([
+        { ...entry('animal', 'a1'), attempts: 3, refusedAt: REFUSED_AT },
+      ])
       warn.mockRestore()
+    })
+
+    describe('enfant d’une ligne refusée', () => {
+      const MISSING_PARENT = {
+        code: '23503',
+        message: 'insert or update on table "weight_entry" violates foreign key constraint',
+      }
+
+      it('bute sur la clé étrangère sous un parent refusé : refusé avec lui dès ce cycle', async () => {
+        vi.spyOn(console, 'warn').mockImplementation(() => {})
+        const outbox = createFakeOutbox([entry('animal', 'a1')])
+        outbox.underRefusedParent.add('animal/a1')
+
+        await expect(
+          cycleWith(outbox, [refusingAnimal(() => MISSING_PARENT)]).runCycle(),
+        ).resolves.toBeUndefined()
+
+        expect(outbox.entries()).toEqual([
+          { ...entry('animal', 'a1'), attempts: 1, refusedAt: REFUSED_AT },
+        ])
+      })
+
+      it('bute sur la clé étrangère sans parent refusé : réessayée', async () => {
+        const outbox = createFakeOutbox([entry('animal', 'a1')])
+
+        await expect(
+          cycleWith(outbox, [refusingAnimal(() => MISSING_PARENT)]).runCycle(),
+        ).rejects.toBe(MISSING_PARENT)
+
+        expect(outbox.entries()).toEqual([{ ...entry('animal', 'a1'), attempts: 1 }])
+      })
+
+      it('une panne réseau sous un parent refusé reste réessayée', async () => {
+        const outbox = createFakeOutbox([entry('animal', 'a1')])
+        outbox.underRefusedParent.add('animal/a1')
+        const failure = new Error('réseau')
+
+        await expect(cycleWith(outbox, [refusingAnimal(() => failure)]).runCycle()).rejects.toBe(
+          failure,
+        )
+
+        expect(outbox.entries()).toEqual([{ ...entry('animal', 'a1'), attempts: 1 }])
+      })
     })
 
     it('réessaie sans fin une panne passagère ou un refus de droit', async () => {
@@ -1117,6 +1236,202 @@ describe('createSyncCycle', () => {
       await cycle.runCycle()
 
       expect(onRemindersOutdated).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('compte quitté pendant le pull', () => {
+    async function syncEnabled(): Promise<number | undefined> {
+      const [state] = await db.query<{ enabled: number }>(
+        'SELECT enabled FROM sync_state WHERE id = 1',
+      )
+      return state?.enabled
+    }
+
+    async function forgetAccount(): Promise<void> {
+      await db.run('UPDATE sync_state SET enabled = 0 WHERE id = 1')
+    }
+
+    it.each([
+      ['une déconnexion', null],
+      ['un changement de compte', 'user-2'],
+    ])(
+      'après %s, ni la page, ni le curseur, ni la dernière synchro du compte quitté',
+      async (_label, nextAccount) => {
+        await enableSync(db)
+        let account: string | null = 'user-1'
+        const animal = fakeTable('animal')
+        animal.pullPage = async (_userId, since, limit) => {
+          animal.pullCalls.push({ since, limit })
+          account = nextAccount
+          await forgetAccount()
+          return page([row('a1', T_ROW, 'Milo')], '2026-01-01T00:00:00.000Z')
+        }
+        const vaccination = fakeTable('vaccination', [
+          page([row('v1', T_ROW, 'Rage')], '2026-01-01T00:00:00.000Z'),
+        ])
+        const outbox = createFakeOutbox()
+        const cycle = createSyncCycle({
+          db,
+          outbox,
+          pushes,
+          tables: [animal, vaccination],
+          userId: () => account,
+          isEligible: () => true,
+        })
+
+        await cycle.runCycle()
+
+        await expect(db.query('SELECT id FROM sync_scratch')).resolves.toEqual([])
+        expect(outbox.cursor('animal')).toBeNull()
+        expect(vaccination.pullCalls).toEqual([])
+        expect(outbox.lastSyncedAt()).toBeNull()
+        await expect(syncEnabled()).resolves.toBe(0)
+      },
+    )
+
+    it('ne réactive pas la synchro coupée par une déconnexion pendant sa relecture', async () => {
+      await enableSync(db)
+      let account: string | null = 'user-1'
+      const animal = fakeTable('animal', [
+        page([row('a1', T_ROW, 'Milo')], '2026-01-01T00:00:00.000Z'),
+      ])
+      const outbox = createFakeOutbox()
+      let reads = 0
+      outbox.isEnabled = async () => {
+        reads += 1
+        if (reads === 2) {
+          account = null
+          await forgetAccount()
+        }
+        return true
+      }
+      const cycle = createSyncCycle({
+        db,
+        outbox,
+        pushes,
+        tables: [animal],
+        userId: () => account,
+        isEligible: () => true,
+      })
+
+      await cycle.runCycle()
+
+      await expect(syncEnabled()).resolves.toBe(0)
+      await expect(db.query('SELECT id FROM sync_scratch')).resolves.toEqual([])
+      expect(outbox.cursor('animal')).toBeNull()
+    })
+
+    it('ne repose pas le curseur quand le compte change pendant l’écriture de la page', async () => {
+      await enableSync(db)
+      let account: string | null = 'user-1'
+      const animal = fakeTable('animal', [
+        page([row('a1', T_ROW, 'Milo')], '2026-01-01T00:00:00.000Z'),
+      ])
+      const runMany = db.runMany.bind(db)
+      db.runMany = async (statements) => {
+        await runMany(statements)
+        account = null
+      }
+      const outbox = createFakeOutbox()
+      const cycle = createSyncCycle({
+        db,
+        outbox,
+        pushes,
+        tables: [animal],
+        userId: () => account,
+        isEligible: () => true,
+      })
+
+      await cycle.runCycle()
+
+      expect(outbox.cursor('animal')).toBeNull()
+      expect(outbox.lastSyncedAt()).toBeNull()
+    })
+
+    it('reconstruit les rappels de la page écrite avant le changement de compte', async () => {
+      await enableSync(db)
+      let account: string | null = 'user-1'
+      const animal = fakeTable('animal', [
+        page([row('a1', T_ROW, 'Milo')], '2026-01-01T00:00:00.000Z'),
+      ])
+      const runMany = db.runMany.bind(db)
+      db.runMany = async (statements) => {
+        await runMany(statements)
+        account = null
+      }
+      const onRemindersOutdated = vi.fn<() => Promise<void>>().mockResolvedValue(undefined)
+      const cycle = createSyncCycle({
+        db,
+        outbox: createFakeOutbox(),
+        pushes,
+        tables: [animal],
+        userId: () => account,
+        isEligible: () => true,
+        onRemindersOutdated,
+      })
+
+      await cycle.runCycle()
+
+      expect(onRemindersOutdated).toHaveBeenCalledOnce()
+    })
+
+    describe('ligne gardée par le serveur', () => {
+      const SENT = row('a1', '2026-10-22T08:05:00.000Z', 'Milbemax')
+      const KEPT = row('a1', '2026-10-19T08:05:00.000Z', 'Drontal')
+
+      async function keptRowCycle(leave: 'pull' | 'relecture') {
+        await enableSync(db)
+        await db.run(
+          'INSERT INTO sync_scratch (id, entity, value, updated_at) VALUES (?, ?, ?, ?)',
+          [SENT.id, 'animal', SENT.value as string, SENT.updated_at],
+        )
+        let account: string | null = 'user-1'
+        const animal = fakeTable('animal')
+        animal.localRows.set(SENT.id, SENT)
+        animal.serverKeeps.set(SENT.id, KEPT)
+        if (leave === 'pull') {
+          animal.pullPage = async () => {
+            account = null
+            await forgetAccount()
+            return page([], null)
+          }
+        }
+        const entry = { entity: 'animal', entityId: SENT.id, queuedAt: T_ROW, attempts: 0 }
+        const outbox = createFakeOutbox([entry])
+        if (leave === 'relecture') {
+          let reads = 0
+          outbox.isEnabled = async () => {
+            reads += 1
+            if (reads === 2) {
+              account = null
+              await forgetAccount()
+            }
+            return true
+          }
+        }
+        await createSyncCycle({
+          db,
+          outbox,
+          pushes,
+          tables: [animal],
+          userId: () => account,
+          isEligible: () => true,
+        }).runCycle()
+        return { outbox, entry }
+      }
+
+      it.each([
+        ['le pull', 'pull'],
+        ['la relecture de la synchro', 'relecture'],
+      ] as const)('n’est pas reprise quand le compte part pendant %s', async (_label, leave) => {
+        const { outbox, entry } = await keptRowCycle(leave)
+
+        await expect(db.query('SELECT id, value, updated_at FROM sync_scratch')).resolves.toEqual([
+          { id: 'a1', value: 'Milbemax', updated_at: SENT.updated_at },
+        ])
+        expect(outbox.entries()).toEqual([entry])
+        await expect(syncEnabled()).resolves.toBe(0)
+      })
     })
   })
 

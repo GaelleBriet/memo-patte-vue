@@ -21,9 +21,10 @@ const homes = {
     url: `${SITE_URL}/`,
     locale: 'fr_FR',
     sections: ['comment-ca-marche', 'tarifs', 'questions'],
-    prices: ['1,49 € par mois', '9,99 € par an', '29,99 € à vie'],
+    prices: ['1,99 € par mois', '12,99 € par an', '39,99 € à vie'],
     pricesNote: 'Prix indicatifs ; Google Play affiche le sien.',
-    plusLater: 'MémoPatte Plus arrive après la sortie de l’app',
+    playLink: 'https://play.google.com/store/apps/details?id=com.gaellebriet.memopatte',
+    countries: 'Disponible en France, en Belgique et en Suisse.',
     bestValue: 'Meilleure offre',
     helpLinks: ['/aide/rappels/', '/aide/exporter/', '/aide/'],
   },
@@ -32,9 +33,10 @@ const homes = {
     url: `${SITE_URL}/en/`,
     locale: 'en_US',
     sections: ['how-it-works', 'pricing', 'questions'],
-    prices: ['€1.49/month', '€9.99/year', '€29.99 lifetime'],
+    prices: ['€1.99/month', '€12.99/year', '€39.99 lifetime'],
     pricesNote: 'Indicative prices; Google Play shows its own.',
-    plusLater: 'MémoPatte Plus arrives after the app launches',
+    playLink: 'https://play.google.com/store/apps/details?id=com.gaellebriet.memopatte&hl=en',
+    countries: 'Available in France, Belgium and Switzerland.',
     bestValue: 'Best value',
     helpLinks: ['/en/help/reminders/', '/en/help/export/', '/en/help/'],
   },
@@ -103,11 +105,18 @@ describe.each(languages)('page vitrine en %s', (lang) => {
     for (const image of images.slice(1)) expect(image).toContain('loading="lazy"')
   })
 
-  it('affiche les trois offres de Plus, leur mention et leur arrivée après la sortie', () => {
+  it('affiche les trois offres de Plus, leur mention, sans annonce d’arrivée', () => {
     for (const price of home.prices) expect(text).toContain(price)
     expect(text).toContain(home.pricesNote)
-    expect(text).toContain(home.plusLater)
+    expect(text).not.toMatch(
+      /arrive après la sortie|arrives after the app launches|bientôt|coming soon/i,
+    )
     expect(text).toContain(home.bestValue)
+  })
+
+  it('renvoie vers la fiche Google Play et annonce les trois pays', () => {
+    expect(html).toContain(`href="${home.playLink.replace('&', '&amp;')}"`)
+    expect(text).toContain(home.countries)
   })
 
   it('donne une version légère de chaque capture pour les petits écrans', () => {
@@ -272,6 +281,8 @@ describe('plan du site', () => {
           '/en/',
           '/confidentialite/',
           '/en/privacy/',
+          '/conditions/',
+          '/en/terms/',
           '/suppression-compte/',
           '/en/delete-account/',
           '/aide/',

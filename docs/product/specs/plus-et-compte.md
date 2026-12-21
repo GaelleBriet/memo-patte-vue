@@ -35,10 +35,11 @@ publicité.
 
 ### 3.1 Offre et achat
 
-- **PL-1** Trois offres au même contenu : mensuel 1,49 €, annuel 9,99 € (mis en avant : « Meilleure
-  offre », « ≈ 44 % d'économie vs mensuel », jamais de prix au mois), à vie 29,99 € (« Soutenir une app
+- **PL-1** Trois offres au même contenu : mensuel 1,99 €, annuel 12,99 € (mis en avant : « Meilleure
+  offre », « ≈ 46 % d'économie vs mensuel », jamais de prix au mois), à vie 39,99 € (« Soutenir une app
   indépendante ») ; prix affichés par Google Play ; conditions de l'offre cochée affichées avant l'achat
-  (existant, conformité §1.4). (Décision du 2026-09-15 ; P12 Q1 ; relecture du lot C, QC-1)
+  (existant, conformité §1.4) ; pour l'offre à vie, la ligne dit la limite : « Sauvegarde cloud et photos incluses tant que
+  MémoPatte Plus existe. » (Décision du 2026-10-26, prix remplaçant ceux du 2026-09-15 ; P12 Q1 ; relecture du lot C, QC-1)
 - **PL-2** Contenu de Plus en v1 : sauvegarde et restauration garanties, même carnet sur plusieurs
   appareils, photos sauvegardées. **Le PDF n'en fait plus partie** (gratuit). L'écran Plus annonce
   honnêtement la suite, sans date : « Prévu ensuite dans Plus : le carnet partagé du foyer » (spec Q4).
@@ -52,7 +53,7 @@ publicité.
   puis ouvre le paiement Google Play ; l'achat est rattaché au compte. Écran : titre « Étape 1 sur 2 » ;
   « Crée ton compte MémoPatte » ; « Ton accès Plus est lié à ton compte : tu le retrouves sur tous tes
   appareils, avec ton carnet. » (juste pour les trois offres, spec Q6) ; rappel de l'offre choisie
-  (« Plus mensuel · 1,49 €/mois », « Plus annuel · 9,99 €/an » ou « Plus à vie · 29,99 € », spec Q6),
+  (« Plus mensuel · 1,99 €/mois », « Plus annuel · 12,99 €/an » ou « Plus à vie · 39,99 € », spec Q6),
   « Paiement à l'étape suivante, dans Google Play. » ; « Continuer avec Google », « Continuer avec une
   adresse e-mail », « J'ai déjà un compte · Se connecter » ; en bas, « MémoPatte s'adresse aux 18 ans et
   plus. » et le lien « Politique de confidentialité » (le compte Google se crée depuis cet écran). Déjà
@@ -94,7 +95,7 @@ publicité.
   adresse se confirme par un code à 8 chiffres, envoyé à elle seule ; une adresse déjà utilisée par un
   autre compte est refusée avec un message clair ; réglage Supabase à vérifier au ticket, spec Q3 ;
   **corrigé le 22 octobre : deux codes, l'un à l'adresse actuelle puis l'autre à la nouvelle, voir Q3** ;
-  à l'étape d'un code, le retour d'Android revient à la saisie, comme la flèche (adresse gardée, mots de passe saisis effacés ; décision du 23 octobre, #1106). Avec
+  à l'étape d'un code, le retour d'Android revient à la saisie, comme la flèche (adresse gardée, mots de passe saisis effacés ; décision du 23 octobre, #1106). À l'étape du code de l'adresse actuelle, le lien « Tu n'as plus accès à cette adresse ? » ouvre Aide et contact : pendant cette visite, la nouvelle adresse saisie, le code déjà tapé et l'heure du dernier envoi (le délai de renvoi reste vrai) sont gardés en mémoire seulement, jamais écrits sur l'appareil ; le mot de passe n'est pas gardé. La flèche de l'aide ramène à l'écran, qui les retrouve une seule fois. Ils sont effacés quand on quitte l'aide ailleurs que vers l'écran, à la déconnexion, à la suppression du compte et au changement de compte ; une sortie réelle de l'écran (flèche, retour d'Android) ne garde rien (décision du 24 octobre, #1213). Avec
   Google, ces gestes n'apparaissent pas : c'est Google qui gère, et la rubrique dit « Compte Google »
   avec l'adresse (jamais « Connecté avec Google »). Un compte qui a un mot de passe montre toujours cette
   version par e-mail (V24), même ouvert par Google ce jour-là ; la version Google (V24 bis) est pour un
@@ -143,14 +144,28 @@ publicité.
   120 éléments sur 348 » ; réseau coupé : « La restauration reprendra dès le retour du réseau. Rien n'est
   perdu. » et « Plus tard ». La restauration se fait même sans Plus actif, la sauvegarde restant en pause
   jusqu'à « Réactiver Plus » (PL-19). Un changement de compte laisse le carnet local en place. V26 bis
-  quitté sans choisir : rien n'est activé, l'écran revient une fois par lancement. Le texte dit « sur ce
-  téléphone », comme l'import. (#40 ; décisions du 2026-10-21 ; P1 Q2 ; [`proposition-sync.md`](../../technical/proposition-sync.md) §4.3 ; relecture du lot C, QC-7)
+  quitté sans choisir : rien n'est activé, l'écran revient une fois par lancement, et à la première
+  arrivée sur l'accueil d'un autre jour (jour du téléphone), jamais par-dessus une feuille ou une
+  saisie (#1298, Q53). Le texte dit « sur ce téléphone », comme l'import. (#40 ; décisions du 2026-10-21 ; P1 Q2 ; [`proposition-sync.md`](../../technical/proposition-sync.md) §4.3 ; relecture du lot C, QC-7)
 - **PL-17** État visible : Paramètres › Sauvegarde (« Dernière sauvegarde : il y a 5 min », « En attente
   de réseau », « En pause », « Reconnecte-toi… ») et icône de nuage dans l'en-tête de l'accueil pour les
   abonnés (alerte après 7 jours sans synchronisation réussie). « En pause » est réservé à Plus arrêté ;
   une session expirée dit « Interrompue depuis hier à 18 h 20. Rien n'est perdu. » ; sous-titres de la
-  rubrique dans la liste des Paramètres : spec Paramètres, PA-2 bis. (P12 Q2 ; relecture du lot C,
-  validé en bloc)
+  rubrique dans la liste des Paramètres : spec Paramètres, PA-2 bis. Un élément que le serveur refuse
+  pour toujours ajoute la ligne « Un élément n'a pas pu être sauvegardé · Contacter l'aide »
+  (« {n} éléments n'ont pas pu être sauvegardés… » au pluriel) sous « Dernière sauvegarde »,
+  « Première sauvegarde », « En attente de réseau » et « Reconnecte-toi », jamais seule ; elle ouvre
+  Aide et contact, et une photo refusée masque « Photos sauvegardées ». Un choix de restauration en
+  attente (V26 bis quitté sans choisir, ou « Remplacer » abandonné parce que le carnet du téléphone a
+  changé) ajoute en tête, dans la famille de « Reconnecte-toi » : « Restauration en attente » · « Ta
+  sauvegarde cloud attend ton choix : fusionner avec le carnet de ce téléphone, ou le remplacer. » ·
+  « Choisir », qui ouvre « Restaurer mon carnet » ; jamais autrement, il disparaît dès que le choix
+  est fait (#1298, Q53). Tant qu'il est affiché, seuls « Exporter une copie » et « Effacer les
+  données de ce téléphone » restent sous lui (Q54). Pendant une restauration choisie, la carte de
+  progression de « Restaurer mon carnet » prend sa place ; pendant le nouveau contrôle d'un choix
+  et jusqu'à la lecture de la sauvegarde devenue active, seuls ces deux éléments restent (#1321).
+  (P12 Q2 ; relecture du lot C, validé en bloc ;
+  élément refusé : journal du 2026-10-24, #1035)
 - **PL-18** Un rappel peut sonner sur un appareil pas encore à jour ; accepté en v1. (P14 Q2)
 
 ### 3.4 Fin de Plus et départ
@@ -247,8 +262,8 @@ publicité.
   Écartée : une version plus courte (« Un compte relie ton abonnement à toi… »), moins naturelle.
 
 - 2026-09-30 — **Q6 : « Ton accès Plus est lié à ton compte »** (PL-4), un seul texte pour les trois
-  offres ; rappel de l'offre « Plus mensuel · 1,49 €/mois », « Plus annuel · 9,99 €/an » ou « Plus à vie ·
-  29,99 € ». Raison : l'offre à vie n'est pas un
+  offres ; rappel de l'offre « Plus mensuel · 1,99 €/mois », « Plus annuel · 12,99 €/an » ou « Plus à vie ·
+  39,99 € ». Raison : l'offre à vie n'est pas un
   abonnement (« Pas d'abonnement, rien à renouveler ») ; la conformité sépare les deux. Écartée : deux
   textes selon l'offre. (Vérification du lot C révisé, T2.)
 - 2026-09-30 — **Lot C révisé, points validés en bloc** : textes nouveaux (V19 à V27, D1 à D6) ;
