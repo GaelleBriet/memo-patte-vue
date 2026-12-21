@@ -117,10 +117,6 @@ img {
   --symbol: url('/icons/translate.svg');
 }
 
-.symbol-schedule {
-  --symbol: url('/icons/schedule.svg');
-}
-
 .symbol-home {
   --symbol: url('/icons/home.svg');
 }
