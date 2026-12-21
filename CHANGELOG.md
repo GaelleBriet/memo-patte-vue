@@ -5,6 +5,13 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [1.0.0](https://github.com/GaelleBriet/memo-patte-vue/compare/memo-patte-v0.1.142...memo-patte-v1.0.0) (2026-12-21)
+
+
+### 🔧 Divers
+
+* sortie publique en 1.0.0 ([736d47b](https://github.com/GaelleBriet/memo-patte-vue/commit/736d47b13abaa624b984ad608ecf17039f95c757))
+
 ## [0.1.142](https://github.com/GaelleBriet/memo-patte-vue/compare/memo-patte-v0.1.141...memo-patte-v0.1.142) (2026-11-22)
 
 
